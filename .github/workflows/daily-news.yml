@@ -21,19 +21,76 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Install feed reader
-        run: pip install feedparser openai
+      # STEP 1: Delete unpublished drafts older than 7 days.
+      - name: Remove expired unpublished drafts
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          from datetime import datetime, timezone, timedelta
 
+          review_dir = Path("review")
+          cutoff = datetime.now(timezone.utc) - timedelta(days=7)
+
+          deleted = 0
+          kept = 0
+
+          if review_dir.exists():
+              for file in review_dir.glob("*.json"):
+                  try:
+                      data = json.loads(file.read_text(encoding="utf-8"))
+
+                      # Never delete approved or published news.
+                      if data.get("approved") is not False:
+                          kept += 1
+                          continue
+
+                      collected_at = data.get("collected_at")
+
+                      # Keep drafts without a reliable collection date.
+                      if not collected_at:
+                          kept += 1
+                          continue
+
+                      draft_date = datetime.fromisoformat(
+                          collected_at.replace("Z", "+00:00")
+                      )
+
+                      if draft_date.tzinfo is None:
+                          draft_date = draft_date.replace(
+                              tzinfo=timezone.utc
+                          )
+
+                      if draft_date <= cutoff:
+                          file.unlink()
+                          deleted += 1
+                          print(f"Expired draft removed: {file.name}")
+                      else:
+                          kept += 1
+
+                  except Exception as error:
+                      print(f"Skipped {file.name}: {error}")
+                      kept += 1
+
+          print(f"Expired drafts removed: {deleted}")
+          print(f"Drafts retained: {kept}")
+          PY
+
+      # STEP 2: Collect fresh news.
       - name: Collect available news headlines
-        env:
-          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
-          GOOGLE_TRANSLATE_API_KEY: ${{ secrets.GOOGLE_TRANSLATE_API_KEY }}
         run: python scripts/collect_news.py
 
+      # STEP 3: Save drafts to GitHub.
       - name: Save collected headlines for review
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A
-          git diff --cached --quiet || git commit -m "Collect news for review"
-          git push
+
+          git add review
+
+          if ! git diff --cached --quiet; then
+            git commit -m "Collect news and remove expired drafts"
+            git push
+          else
+            echo "No changes to save."
+          fi
