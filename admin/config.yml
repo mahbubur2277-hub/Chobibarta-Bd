@@ -21,13 +21,22 @@ collections:
     extension: "json"
     format: "json"
     fields:
+      - label: "News Language"
+        name: "language"
+        widget: "select"
+        options:
+          - "Bangla"
+          - "English"
+
       - label: "English Headline"
         name: "title_en"
         widget: "string"
+        required: false
 
       - label: "Bengali Headline"
         name: "title_bn"
         widget: "string"
+        required: false
 
       - label: "English Summary"
         name: "summary_en"
@@ -50,7 +59,8 @@ collections:
           - "Sports"
           - "Education"
           - "Science & Technology"
-          - "editorial"
+          - "Entertainment"
+          - "Editorial"
           - "Miscellaneous"
 
       - label: "Show as Main News"
@@ -59,13 +69,21 @@ collections:
         default: false
         required: false
 
-      - label: "News Source"
+      - label: "Original News Source"
         name: "source"
         widget: "string"
 
       - label: "Original Article Link"
         name: "source_url"
         widget: "string"
+
+      - label: "Original Publication Date"
+        name: "date"
+        widget: "datetime"
+
+      - label: "Draft Created Date"
+        name: "draft_created_at"
+        widget: "datetime"
 
       - label: "News Image"
         name: "image"
@@ -76,10 +94,6 @@ collections:
         name: "image_caption"
         widget: "string"
         required: false
-
-      - label: "Publication Date"
-        name: "date"
-        widget: "datetime"
 
       - label: "Approved for Publication"
         name: "approved"
@@ -136,8 +150,20 @@ collections:
         name: "title"
         widget: "string"
 
+      - label: "Original News Source"
+        name: "source"
+        widget: "string"
+
+      - label: "Original Article Link"
+        name: "source_url"
+        widget: "string"
+
       - label: "Publication Date"
         name: "date"
+        widget: "datetime"
+
+      - label: "Draft Created Date"
+        name: "draft_created_at"
         widget: "datetime"
 
       - label: "Approved for Publication"
@@ -176,6 +202,7 @@ collections:
         name: "approved"
         widget: "boolean"
         default: false
+
   - name: "editorial"
     label: "Editorial"
     label_singular: "Editorial Article"
