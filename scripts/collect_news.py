@@ -1,204 +1,238 @@
 import json
-import os
-import time
+import hashlib
+import re
 from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
 from pathlib import Path
 from urllib.request import Request, urlopen
-from urllib.parse import urlencode
 import xml.etree.ElementTree as ET
-from openai import OpenAI
 
 
-# Only add feeds after checking access and reuse terms.
+# ChobiBarta BD RSS sources.
+# Language is detected from the original headline.
 FEEDS = {
     "BBC News বাংলা": "https://feeds.bbci.co.uk/bengali/rss.xml",
     "Dhaka Tribune": "https://www.dhakatribune.com/articles/rss/home",
     "bdnews24.com": "https://bdnews24.com/?getXmlFeed=true&widgetId=1150&widgetName=rssfeed",
 }
 
-output_dir = Path("review")
-output_dir.mkdir(exist_ok=True)
-items = []
-seen = set()
+OUTPUT_DIR = Path("review")
+OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+
+USER_AGENT = "ChobiBartaBD-NewsReader/2.0"
+MAX_ITEMS_PER_FEED = 30
+
+now = datetime.now(timezone.utc)
+
+
+def iso_date(value):
+    """Convert RSS publication dates into ISO UTC dates."""
+    if not value:
+        return None
+
+    try:
+        dt = parsedate_to_datetime(value)
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=timezone.utc)
+        return dt.astimezone(timezone.utc).isoformat()
+    except (ValueError, TypeError, OverflowError):
+        try:
+            dt = datetime.fromisoformat(value.replace("Z", "+00:00"))
+            if dt.tzinfo is None:
+                dt = dt.replace(tzinfo=timezone.utc)
+            return dt.astimezone(timezone.utc).isoformat()
+        except (ValueError, TypeError):
+            return None
 
 
 def has_bengali(text):
     return any("\u0980" <= char <= "\u09FF" for char in (text or ""))
 
 
-OPENAI_FAILED= False
+def clean_text(value):
+    value = re.sub(r"<[^>]+>", " ", value or "")
+    return re.sub(r"\s+", " ", value).strip()
 
 
-def translate_to_english(text):
-    global OPENAI_FAILED
-
-    text = (text or "").strip()
-    if not text:
-        return ""
-
-    if not has_bengali(text):
-        return text
-
-    # 1. Google Translate is the primary service.
-    google_key = os.getenv("GOOGLE_TRANSLATE_API_KEY")
-
-    if google_key:
-        try:
-            payload = json.dumps({
-                "q": text,
-                "target": "en",
-                "format": "text",
-            }).encode("utf-8")
-
-            request = Request(
-                "https://translation.googleapis.com/language/translate/v2",
-                data=payload,
-                headers={
-                    "Content-Type": "application/json",
-                    "X-goog-api-key": google_key,
-                },
-                method="POST",
-            )
-
-            with urlopen(request, timeout=20) as response:
-                result = json.loads(
-                    response.read().decode("utf-8")
-                )
-
-            translations = result.get("data", {}).get(
-                "translations", []
-            )
-
-            if translations:
-                translated = (
-                    translations[0].get("translatedText") or ""
-                ).strip()
-
-                if translated:
-                    print("Translation succeeded with Google Translate.")
-                    return translated
-
-        except Exception as exc:
-            print(f"Google Translate failed; trying backup: {exc}")
-    else:
-        print("Google Translate key is missing; trying backup.")
-
-    # 2. OpenAI is an optional backup.
-    if not OPENAI_FAILED:
-        try:
-            client = OpenAI()
-            response = client.responses.create(
-                model="gpt-4.1-mini",
-                input=(
-                    "Translate this Bengali news text into accurate, "
-                    "natural English. Preserve names and facts. "
-                    "Return only the translation:\n\n" + text
-                ),
-            )
-
-            translated = response.output_text
-            if translated and translated.strip():
-                print("Translation succeeded with OpenAI.")
-                return translated.strip()
-
-        except Exception as exc:
-            print(f"OpenAI translation failed; trying free backup: {exc}")
-            OPENAI_FAILED = True
-
-    # 3. Optional free community translation services.
-    endpoints = [
-        "https://translate.fedilab.app/translate",
-        "https://translate.cutie.dating/translate",
-    ]
-
-    for endpoint in endpoints:
-        try:
-            data = urlencode({
-                "q": text,
-                "source": "auto",
-                "target": "en",
-                "format": "text",
-            }).encode("utf-8")
-
-            request = Request(
-                endpoint,
-                data=data,
-                headers={
-                    "Content-Type": "application/x-www-form-urlencoded"
-                },
-                method="POST",
-            )
-
-            with urlopen(request, timeout=20) as response:
-                result = json.loads(
-                    response.read().decode("utf-8")
-                )
-
-            translated = (
-                result.get("translatedText") or ""
-            ).strip()
-
-            if translated:
-                print("Translation succeeded with a free backup.")
-                return translated
-
-        except Exception as exc:
-            print(f"Free translation backup failed: {exc}")
-
-    print("All translation services failed; manual review needed.")
+def get_text(element, *names):
+    for name in names:
+        node = element.find(name)
+        if node is not None and node.text:
+            return node.text.strip()
     return ""
-        
-    
-for source, url in FEEDS.items():
-    try:
-        request = Request(url, headers={"User-Agent": "ChobiBartaBD-NewsReader/1.0"})
-        with urlopen(request, timeout=20) as response:
-            root = ET.fromstring(response.read())
-
-        for entry in root.findall(".//item"):
-            title = (entry.findtext("title") or "").strip()
-            link = (entry.findtext("link") or "").strip()
-            description = (entry.findtext("description") or "").strip()
-
-            if not title or not link or link in seen:
-                continue
-
-            seen.add(link)
-            items.append({
-                "source": source,
-                "title_original": title,
-                "summary_original": description,
-                "source_url": link,
-                "collected_at": datetime.now(timezone.utc).isoformat(),
-                "status": "needs_review",
-                
-            "title_en": translate_to_english(title) or title,
-                "title_bn": title,
-                "summary_en": translate_to_english(description) or description,
-                "summary_bn": description,
 
 
-                
-                
-                
-        
-                "approved": False
-            })
+def get_entries(root):
+    # RSS format
+    entries = root.findall(".//item")
 
-    except Exception as exc:
-        print(f"Could not collect {source}: {exc}")
+    if entries:
+        return entries
 
-for index, item in enumerate(items, start=1):
-    filename = f"{datetime.now(timezone.utc).strftime('%Y-%m-%d')}-{index:03d}.json"
-    (output_dir / filename).write_text(
+    # Atom format
+    return root.findall(".//{http://www.w3.org/2005/Atom}entry")
+
+
+def read_entry(entry):
+    title = get_text(entry, "title",
+                     "{http://www.w3.org/2005/Atom}title")
+
+    link = get_text(entry, "link")
+
+    if not link:
+        atom_link = entry.find(
+            "{http://www.w3.org/2005/Atom}link"
+        )
+        if atom_link is not None:
+            link = atom_link.attrib.get("href", "")
+
+    description = get_text(
+        entry,
+        "description",
+        "summary",
+        "{http://www.w3.org/2005/Atom}summary"
+    )
+
+    published = get_text(
+        entry,
+        "pubDate",
+        "published",
+        "updated",
+        "{http://www.w3.org/2005/Atom}published",
+        "{http://www.w3.org/2005/Atom}updated"
+    )
+
+    return (
+        clean_text(title),
+        link.strip(),
+        clean_text(description),
+        iso_date(published)
+    )
+
+
+def create_news_item(source, title, link, summary, published):
+    language = "Bangla" if has_bengali(title) else "English"
+
+    # Keep original language. Never translate.
+    title_en = title if language == "English" else ""
+    title_bn = title if language == "Bangla" else ""
+
+    summary_en = summary if language == "English" else ""
+    summary_bn = summary if language == "Bangla" else ""
+
+    return {
+        "language": language,
+
+        "title_en": title_en,
+        "title_bn": title_bn,
+
+        "summary_en": summary_en,
+        "summary_bn": summary_bn,
+
+        "category": "Miscellaneous",
+        "main_news": False,
+
+        "source": source,
+        "source_url": link,
+
+        # Original publisher's publication date
+        "date": published,
+
+        # Date ChobiBarta BD collected the draft
+        "draft_created_at": now.isoformat(),
+
+        "image": "",
+        "image_caption": "",
+
+        "approved": False,
+        "status": "needs_review"
+    }
+
+
+def save_draft(item):
+    # Stable filename prevents duplicate collection on reruns.
+    url_hash = hashlib.sha256(
+        item["source_url"].encode("utf-8")
+    ).hexdigest()[:12]
+
+    published_day = item["date"][:10]
+
+    filename = f"{published_day}-{url_hash}.json"
+    filepath = OUTPUT_DIR / filename
+
+    if filepath.exists():
+        print(f"Already collected: {filename}")
+        return False
+
+    filepath.write_text(
         json.dumps(item, ensure_ascii=False, indent=2),
         encoding="utf-8"
     )
 
-print(f"Saved {len(items)} headlines for review.")
+    print(
+        f"Draft saved: {filename} "
+        f"({item['language']})"
+    )
+    return True
 
-    
-    
+
+def collect_feed(source, url):
+    saved = 0
+
+    try:
+        request = Request(
+            url,
+            headers={"User-Agent": USER_AGENT}
+        )
+
+        with urlopen(request, timeout=30) as response:
+            root = ET.fromstring(response.read())
+
+        entries = get_entries(root)
+
+        for entry in entries[:MAX_ITEMS_PER_FEED]:
+            title, link, summary, published = read_entry(entry)
+
+            if not title or not link:
+                continue
+
+            if not published:
+                print(
+                    f"Skipped: missing original publication date: {link}"
+                )
+                continue
+
+            item = create_news_item(
+                source,
+                title,
+                link,
+                summary,
+                published
+            )
+
+            if save_draft(item):
+                saved += 1
+
+    except Exception as exc:
+        print(f"Feed error ({source}): {exc}")
+
+    return saved
 
 
-print(f"Saved {len(items)} headlines for review.")
+def main():
+    total = 0
+
+    for source, url in FEEDS.items():
+        print(f"\nCollecting: {source}")
+        total += collect_feed(source, url)
+
+    print("\n--------------------------------")
+    print(f"New drafts saved: {total}")
+    print("All drafts remain unpublished.")
+    print("No translation performed.")
+    print("Manual editorial approval required.")
+    print("--------------------------------")
+
+
+if __name__ == "__main__":
+    main()
