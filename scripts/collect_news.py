@@ -17,7 +17,7 @@ FEEDS = {
         "https://feeds.bbci.co.uk/bengali/rss.xml",
 
     "Dhaka Tribune":
-        "https://www.dhakatribune.com/rss/home",
+        "https://www.dhakatribune.com/feeds/home",
 
     "bdnews24.com English":
         "https://prod-qt-images.s3.amazonaws.com/production/bdnews24-english/feed.xml",
