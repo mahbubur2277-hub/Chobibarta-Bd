@@ -1,4 +1,4 @@
-name: Update Video Clips Index
+name: Publish Approved Video Clips and Individual Pages
 
 on:
   push:
@@ -6,6 +6,9 @@ on:
       - main
     paths:
       - 'video-clips/*.json'
+      - '!video-clips/index.json'
+      - 'scripts/generate_article_pages.py'
+      - '.github/workflows/publish-video-clips.yml'
   workflow_dispatch:
 
 permissions:
@@ -23,24 +26,34 @@ jobs:
 
       - name: Build approved video index
         run: |
-          python - <<'PY'
+          python3 <<'PY'
           import json
           from pathlib import Path
 
           folder = Path("video-clips")
+          folder.mkdir(exist_ok=True)
+
           videos = []
 
-          for path in folder.glob("*.json"):
+          for path in sorted(folder.glob("*.json")):
               if path.name == "index.json":
                   continue
 
               try:
                   data = json.loads(path.read_text(encoding="utf-8"))
-                  if data.get("approved") is True and data.get("video_url"):
+
+                  if (
+                      isinstance(data, dict)
+                      and data.get("approved") is True
+                      and data.get("video_url")
+                      and data.get("title")
+                  ):
                       videos.append({
                           **data,
+                          "approved": True,
                           "file": path.name
                       })
+
               except (json.JSONDecodeError, OSError) as error:
                   print(f"Skipping {path.name}: {error}")
 
@@ -51,26 +64,28 @@ jobs:
 
           output = {"videos": videos}
           target = folder / "index.json"
+
           content = json.dumps(
               output, ensure_ascii=False, indent=2
           ) + "\n"
 
-          if not target.exists() or target.read_text(encoding="utf-8") != content:
-              target.write_text(content, encoding="utf-8")
-              print(f"Updated index with {len(videos)} approved videos.")
-          else:
-              print("Video index is already up to date.")
+          target.write_text(content, encoding="utf-8")
+          print(f"Prepared {len(videos)} approved videos.")
           PY
 
-      - name: Commit updated index
-        run: |
-          if [ -z "$(git status --porcelain -- video-clips/index.json)" ]; then
-            echo "No index changes to commit."
-            exit 0
-          fi
+      - name: Generate individual approved pages
+        run: python3 scripts/generate_article_pages.py
 
+      - name: Commit video index and individual pages
+        run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add video-clips/index.json
-          git commit -m "Update approved video clips index"
-          git push 
+
+          git add video-clips/index.json video-clips/articles/
+
+          if ! git diff --cached --quiet; then
+            git commit -m "Publish approved video clip pages"
+            git push origin HEAD:main
+          else
+            echo "No video changes to publish."
+          fi
