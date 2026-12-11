@@ -1,170 +1,174 @@
-import html
-import json
 import re
 from pathlib import Path
-from urllib.parse import quote
+from urllib.parse import quote, urlparse, parse_qs
+
+# ============================================================
+# CHOBIBARTA BD - INDIVIDUAL PAGE GENERATOR
+# Only approved content is eligible for public pages.
+# ============================================================
 
 BASE_URL = "https://chobibartabd.online"
-DATA_FILE = Path("headline-news/index.json")
-OUTPUT_DIR = Path("news")
+
+SOURCES = {
+    "news": {
+        "file": Path("headline-news/index.json"),
+        "output": Path("news"),
+    },
+    "editorial": {
+        "file": Path("editorial/index.json"),
+        "output": Path("editorial/articles"),
+    },
+    "hot": {
+        "file": Path("hot-of-the-day/index.json"),
+        "output": Path("hot-of-the-day/articles"),
+    },
+    "video": {
+        "file": Path("video-clips/index.json"),
+        "output": Path("video-clips/articles"),
+    },
+}
 
 
 def safe_text(value):
-    """Escape text safely for use in HTML."""
     return html.escape(str(value or "").strip(), quote=True)
 
 
-def make_slug(record, index):
-    """Create a safe, unique-friendly filename for an article."""
-    title = str(
-        record.get("title_en")
-        or record.get("title_bn")
-        or "news"
-    ).strip()
+def safe_url(value):
+    value = str(value or "").strip()
+    if value.startswith(("https://", "http://")):
+        return value
+    return ""
 
-    slug = re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-")
+
+def image_url(value):
+    value = str(value or "").strip()
+
+    if not value:
+        return ""
+
+    if value.startswith(("https://", "http://")):
+        return value
+
+    if not value.startswith("/"):
+        value = "/" + value
+
+    return BASE_URL + quote(value, safe="/:@!$&'()*+,;=-._~")
+
+
+def make_slug(title, date, index, prefix):
+    title = str(title or "").strip().lower()
+
+    slug = re.sub(r"[^a-z0-9]+", "-", title).strip("-")
 
     if not slug:
-        date = re.sub(
-            r"[^0-9]",
-            "",
-            str(record.get("date") or "")
-        )
-        slug = f"news-{date}" if date else f"news-{index}"
+        date_part = re.sub(r"[^0-9]", "", str(date or ""))
+        slug = f"{prefix}-{date_part}" if date_part else f"{prefix}-{index}"
 
-    return slug[:90].strip("-") or f"news-{index}"
+    return slug[:90].strip("-") or f"{prefix}-{index}"
 
 
-def main():
-    if not DATA_FILE.exists():
-        raise SystemExit(
-            "ERROR: headline-news/index.json was not found."
-        )
+def load_json(path):
+    if not path.exists():
+        print(f"Skipping missing file: {path}")
+        return None
 
     try:
-        items = json.loads(
-            DATA_FILE.read_text(encoding="utf-8")
-        )
+        return json.loads(path.read_text(encoding="utf-8"))
     except (json.JSONDecodeError, OSError) as exc:
-        raise SystemExit(f"ERROR: Cannot read headline JSON: {exc}")
+        raise SystemExit(f"ERROR reading {path}: {exc}")
 
-    if not isinstance(items, list):
-        raise SystemExit(
-            "ERROR: Headline JSON must contain a list."
-        )
 
-    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+def approved_records(data, collection):
+    if isinstance(data, list):
+        records = data
+    elif isinstance(data, dict):
+        records = data.get(collection, [])
+    else:
+        return []
 
-    used_slugs = set()
-    generated = 0
+    if not isinstance(records, list):
+        raise SystemExit(f"ERROR: Invalid records in {collection}.")
 
-    for index, item in enumerate(items, start=1):
-        # Never generate a public article from unapproved news.
-        if not isinstance(item, dict):
-            continue
+    return [
+        item for item in records
+        if isinstance(item, dict) and item.get("approved") is True
+    ]
 
-        if item.get("approved") is not True:
-            continue
 
-        title_bn = str(item.get("title_bn") or "").strip()
-        title_en = str(item.get("title_en") or "").strip()
-        title = title_bn or title_en
+def youtube_embed_url(value):
+    value = safe_url(value)
+    if not value:
+        return ""
 
-        if not title:
-            print(f"Skipping approved item {index}: no title.")
-            continue
+    parsed = urlparse(value)
+    video_id = ""
 
-        # Ensure each generated filename is unique.
-        original_slug = make_slug(item, index)
-        slug = original_slug
-        suffix = 2
+    if parsed.hostname in ("youtu.be", "www.youtu.be"):
+        video_id = parsed.path.strip("/").split("/")[0]
 
-        while slug in used_slugs:
-            slug = f"{original_slug}-{suffix}"
-            suffix += 1
+    elif parsed.hostname and (
+        parsed.hostname.endswith("youtube.com")
+        or parsed.hostname.endswith("youtube-nocookie.com")
+    ):
+        if parsed.path == "/watch":
+            video_id = parse_qs(parsed.query).get("v", [""])[0]
+        elif parsed.path.startswith(("/shorts/", "/embed/")):
+            parts = parsed.path.strip("/").split("/")
+            if len(parts) > 1:
+                video_id = parts[1]
 
-        used_slugs.add(slug)
+    if not re.fullmatch(r"[A-Za-z0-9_-]{11}", video_id or ""):
+        return ""
 
-        summary = str(
-            item.get("summary_bn")
-            or item.get("summary_en")
-            or item.get("summary_original")
-            or ""
-        ).strip()
+    return f"https://www.youtube-nocookie.com/embed/{video_id}"
 
-        image = str(item.get("image") or "").strip()
 
-        # Allow absolute image URLs or site-relative image paths.
-        if image and not image.startswith(
-            ("https://", "http://", "/")
-        ):
-            image = "/" + image
+def make_page(
+    title,
+    description,
+    page_url,
+    content_html,
+    page_type="article",
+    preview_image="",
+    author="",
+):
+    page_title = safe_text(title)
+    page_description = safe_text(description)
+    canonical = safe_text(page_url)
+    image = safe_text(preview_image)
+    author_html = ""
 
-        source = str(item.get("source") or "").strip()
-        source_url = str(
-            item.get("source_url") or item.get("url") or ""
-        ).strip()
+    if author:
+        author_html = f'<p class="author">{safe_text(author)}</p>'
 
-        # Only create clickable source links for HTTP(S) URLs.
-        if not source_url.startswith(("https://", "http://")):
-            source_url = ""
+    image_meta = ""
+    if image:
+        image_meta = f"""
+<meta property="og:image" content="{image}">
+<meta name="twitter:image" content="{image}">
+"""
 
-        article_url = f"{BASE_URL}/news/{quote(slug)}.html"
-
-        if image.startswith(("https://", "http://")):
-            image_url = image
-        elif image:
-            image_url = BASE_URL + image
-        else:
-            image_url = ""
-
-        page_title = safe_text(title)
-        page_summary = safe_text(summary)
-        page_image = safe_text(image_url)
-        page_url = safe_text(article_url)
-        page_source = safe_text(source)
-
-        image_html = ""
-        if image_url:
-            image_html = (
-                f'<img class="hero" src="{page_image}" '
-                f'alt="{page_title}" loading="eager">'
-            )
-
-        source_html = ""
-        if source_url:
-            page_source_url = safe_text(source_url)
-            source_label = page_source or "মূল সংবাদ"
-            source_html = (
-                '<p class="source">সূত্র: '
-                f'<a href="{page_source_url}" '
-                'target="_blank" rel="noopener noreferrer">'
-                f'{source_label}</a></p>'
-            )
-        elif source:
-            source_html = (
-                f'<p class="source">সূত্র: {page_source}</p>'
-            )
-
-        # The doubled braces below are required by Python f-strings.
-        page = f"""<!doctype html>
+    return f"""<!doctype html>
 <html lang="bn">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+
 <title>{page_title} | ছবি বার্তা</title>
-<meta name="description" content="{page_summary}">
-<link rel="canonical" href="{page_url}">
-<meta property="og:type" content="article">
+<meta name="description" content="{page_description}">
+<link rel="canonical" href="{canonical}">
+
+<meta property="og:type" content="{safe_text(page_type)}">
 <meta property="og:site_name" content="ছবি বার্তা">
 <meta property="og:title" content="{page_title}">
-<meta property="og:description" content="{page_summary}">
-<meta property="og:url" content="{page_url}">
-<meta property="og:image" content="{page_image}">
+<meta property="og:description" content="{page_description}">
+<meta property="og:url" content="{canonical}">
+{image_meta}
+
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="{page_title}">
-<meta name="twitter:description" content="{page_summary}">
-<meta name="twitter:image" content="{page_image}">
+<meta name="twitter:description" content="{page_description}">
+
 <style>
 * {{
     box-sizing: border-box;
@@ -209,45 +213,94 @@ body {{
     padding: 28px;
     border: 1px solid #e3e6e8;
     border-radius: 8px;
-    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+    box-shadow: 0 2px 10px rgba(0,0,0,.05);
 }}
 h1 {{
-    margin: 0 0 20px;
+    margin: 0 0 16px;
     color: #20252a;
     font-size: clamp(25px, 4vw, 36px);
     line-height: 1.55;
+}}
+.author {{
+    color: #666;
+    font-size: 15px;
 }}
 .hero {{
     display: block;
     width: 100%;
     height: auto;
-    max-height: 520px;
+    max-height: 560px;
     object-fit: contain;
-    margin: 0 auto 24px;
+    margin: 20px auto;
     border-radius: 6px;
 }}
-.summary {{
+.content {{
     font-size: 19px;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
+}}
+.gallery {{
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 18px;
+    margin: 20px 0;
+}}
+.gallery img {{
+    display: block;
+    width: 100%;
+    height: auto;
+    max-height: 600px;
+    object-fit: contain;
+    border-radius: 6px;
+}}
+.video-frame {{
+    position: relative;
+    width: 100%;
+    aspect-ratio: 9 / 16;
+    max-width: 430px;
+    margin: 24px auto;
+    background: #111;
+}}
+.video-frame iframe {{
+    width: 100%;
+    height: 100%;
+    border: 0;
 }}
 .source {{
     margin-top: 28px;
     padding-top: 14px;
     border-top: 1px solid #ddd;
     color: #555;
-    font-size: 15px;
 }}
 .source a {{
     color: #a71920;
     text-decoration: none;
 }}
-.source a:hover {{
-    text-decoration: underline;
+.copy-area {{
+    margin-top: 26px;
+    padding-top: 18px;
+    border-top: 1px solid #ddd;
+}}
+.copy-button {{
+    background: #a71920;
+    color: white;
+    border: 0;
+    border-radius: 5px;
+    padding: 11px 22px;
+    font-size: 16px;
+    cursor: pointer;
+}}
+.copy-button:hover {{
+    background: #811319;
+}}
+.copy-status {{
+    margin-left: 10px;
+    color: #24733b;
+    font-size: 14px;
 }}
 .site-footer {{
     max-width: 900px;
-    margin: 0 auto;
+    margin: auto;
     padding: 0 16px 30px;
     text-align: center;
     color: #666;
@@ -266,12 +319,13 @@ h1 {{
     .site-name {{
         font-size: 24px;
     }}
-    .summary {{
+    .content {{
         font-size: 17px;
     }}
 }}
 </style>
 </head>
+
 <body>
 <header class="site-header">
   <div class="header-inner">
@@ -281,30 +335,324 @@ h1 {{
     <p class="site-subtitle">সত্য ও নির্ভরযোগ্য সংবাদ</p>
   </div>
 </header>
+
 <main class="container">
   <article class="article">
     <h1>{page_title}</h1>
-    {image_html}
-    <div class="summary">{page_summary}</div>
-    {source_html}
+    {author_html}
+    {content_html}
+
+    <div class="copy-area">
+      <button class="copy-button" onclick="copyPageLink()">
+        Copy Link
+      </button>
+      <span class="copy-status" id="copyStatus" aria-live="polite"></span>
+    </div>
   </article>
 </main>
+
 <footer class="site-footer">
   <p><a href="{BASE_URL}/">ছবি বার্তা</a> — মূল ওয়েবসাইটে ফিরে যান</p>
 </footer>
+
+<script>
+async function copyPageLink() {{
+    const link = window.location.href;
+    const status = document.getElementById("copyStatus");
+
+    try {{
+        await navigator.clipboard.writeText(link);
+        status.textContent = "Link copied successfully!";
+    }} catch (error) {{
+        const field = document.createElement("textarea");
+        field.value = link;
+        document.body.appendChild(field);
+        field.select();
+
+        try {{
+            document.execCommand("copy");
+            status.textContent = "Link copied successfully!";
+        }} catch (copyError) {{
+            status.textContent = "Please copy the URL from your browser.";
+        }}
+
+        field.remove();
+    }}
+}}
+</script>
 </body>
 </html>
 """
 
-        output_file = OUTPUT_DIR / f"{slug}.html"
-        output_file.write_text(page, encoding="utf-8")
-        generated += 1
 
-        print(f"Generated: {output_file}")
+def generate_news():
+    data = load_json(SOURCES["news"]["file"])
+    if data is None:
+        return 0
 
-    print(f"Finished: generated {generated} approved article pages.")
+    records = approved_records(data, "news")
+    output = SOURCES["news"]["output"]
+    output.mkdir(parents=True, exist_ok=True)
+
+    used = set()
+    count = 0
+
+    for index, item in enumerate(records, 1):
+        title = item.get("title_bn") or item.get("title_en")
+        if not title:
+            continue
+
+        slug = make_slug(title, item.get("date"), index, "news")
+        original = slug
+        suffix = 2
+        while slug in used:
+            slug = f"{original}-{suffix}"
+            suffix += 1
+        used.add(slug)
+
+        summary = (
+            item.get("summary_bn")
+            or item.get("summary_en")
+            or item.get("summary_original")
+            or ""
+        )
+
+        image = image_url(item.get("image"))
+        content = ""
+
+        if image:
+            content += (
+                f'<img class="hero" src="{safe_text(image)}" '
+                f'alt="{safe_text(title)}" loading="eager">'
+            )
+
+        content += f'<div class="content">{safe_text(summary)}</div>'
+
+        source = str(item.get("source") or "").strip()
+        source_url = safe_url(
+            item.get("source_url") or item.get("url")
+        )
+
+        if source_url:
+            content += (
+                '<p class="source">সূত্র: '
+                f'<a href="{safe_text(source_url)}" '
+                f'target="_blank" rel="noopener noreferrer">'
+                f'{safe_text(source or "মূল সংবাদ")}</a></p>'
+            )
+        elif source:
+            content += f'<p class="source">সূত্র: {safe_text(source)}</p>'
+
+        url = f"{BASE_URL}/news/{quote(slug)}.html"
+        page = make_page(
+            title, summary, url, content,
+            preview_image=image
+        )
+
+        (output / f"{slug}.html").write_text(page, encoding="utf-8")
+        print(f"Generated Headline News: {slug}.html")
+        count += 1
+
+    return count
+
+
+def generate_editorials():
+    data = load_json(SOURCES["editorial"]["file"])
+    if data is None:
+        return 0
+
+    records = approved_records(data, "editorials")
+    output = SOURCES["editorial"]["output"]
+    output.mkdir(parents=True, exist_ok=True)
+
+    used = set()
+    count = 0
+
+    for index, item in enumerate(records, 1):
+        title = item.get("title")
+        if not title:
+            continue
+
+        slug = make_slug(title, item.get("date"), index, "editorial")
+        original = slug
+        suffix = 2
+        while slug in used:
+            slug = f"{original}-{suffix}"
+            suffix += 1
+        used.add(slug)
+
+        body = str(item.get("body") or "")
+        author = item.get("author") or ""
+        image = image_url(item.get("image"))
+
+        content = ""
+        if image:
+            content += (
+                f'<img class="hero" src="{safe_text(image)}" '
+                f'alt="{safe_text(title)}" loading="eager">'
+            )
+
+        content += f'<div class="content">{safe_text(body)}</div>'
+
+        url = f"{BASE_URL}/editorial/articles/{quote(slug)}.html"
+        page = make_page(
+            title, body[:250], url, content,
+            page_type="article",
+            preview_image=image,
+            author=author,
+        )
+
+        (output / f"{slug}.html").write_text(page, encoding="utf-8")
+        print(f"Generated Editorial: {slug}.html")
+        count += 1
+
+    return count
+
+
+def generate_hot_of_the_day():
+    data = load_json(SOURCES["hot"]["file"])
+    if data is None:
+        return 0
+
+    records = approved_records(data, "hot")
+    output = SOURCES["hot"]["output"]
+    output.mkdir(parents=True, exist_ok=True)
+
+    used = set()
+    count = 0
+
+    for index, item in enumerate(records, 1):
+        title = item.get("title")
+        if not title:
+            continue
+
+        slug = make_slug(title, item.get("date"), index, "hot")
+        original = slug
+        suffix = 2
+        while slug in used:
+            slug = f"{original}-{suffix}"
+            suffix += 1
+        used.add(slug)
+
+        images = item.get("images") or []
+        if not isinstance(images, list):
+            images = []
+
+        image_tags = []
+        for image_path in images:
+            image = image_url(image_path)
+            if image:
+                image_tags.append(
+                    f'<img src="{safe_text(image)}" '
+                    f'alt="{safe_text(title)}" loading="lazy">'
+                )
+
+        content = ""
+        if image_tags:
+            content += (
+                '<div class="gallery">'
+                + "".join(image_tags)
+                + '</div>'
+            )
+
+        caption = item.get("caption") or ""
+        content += f'<div class="content">{safe_text(caption)}</div>'
+
+        preview = image_url(images[0]) if images else ""
+        url = f"{BASE_URL}/hot-of-the-day/articles/{quote(slug)}.html"
+
+        page = make_page(
+            title, caption, url, content,
+            page_type="article",
+            preview_image=preview,
+        )
+
+        (output / f"{slug}.html").write_text(page, encoding="utf-8")
+        print(f"Generated Hot of the Day: {slug}.html")
+        count += 1
+
+    return count
+
+
+def generate_videos():
+    data = load_json(SOURCES["video"]["file"])
+    if data is None:
+        return 0
+
+    records = approved_records(data, "videos")
+    output = SOURCES["video"]["output"]
+    output.mkdir(parents=True, exist_ok=True)
+
+    used = set()
+    count = 0
+
+    for index, item in enumerate(records, 1):
+        title = item.get("title")
+        if not title:
+            continue
+
+        slug = make_slug(title, item.get("date"), index, "video")
+        original = slug
+        suffix = 2
+        while slug in used:
+            slug = f"{original}-{suffix}"
+            suffix += 1
+        used.add(slug)
+
+        caption = item.get("caption_bn") or ""
+        video_url = item.get("video_url") or ""
+        embed_url = youtube_embed_url(video_url)
+
+        content = ""
+
+        if embed_url:
+            content += (
+                '<div class="video-frame">'
+                f'<iframe src="{safe_text(embed_url)}" '
+                'title="ChobiBarta BD video" '
+                'allow="accelerometer; autoplay; clipboard-write; '
+                'encrypted-media; gyroscope; picture-in-picture; web-share" '
+                'allowfullscreen loading="lazy"></iframe>'
+                '</div>'
+            )
+        elif video_url:
+            content += (
+                '<p class="source">ভিডিও দেখতে: '
+                f'<a href="{safe_text(safe_url(video_url))}" '
+                'target="_blank" rel="noopener noreferrer">'
+                'ভিডিও খুলুন</a></p>'
+            )
+
+        content += f'<div class="content">{safe_text(caption)}</div>'
+
+        url = f"{BASE_URL}/video-clips/articles/{quote(slug)}.html"
+        page = make_page(
+            title, caption, url, content,
+            page_type="video.other",
+        )
+
+        (output / f"{slug}.html").write_text(page, encoding="utf-8")
+        print(f"Generated Video Clip: {slug}.html")
+        count += 1
+
+    return count
+
+
+def main():
+    print("Starting ChobiBarta BD individual page generation...")
+    print("Only approved records will be generated.")
+
+    total = 0
+    total += generate_news()
+    total += generate_editorials()
+    total += generate_hot_of_the_day()
+    total += generate_videos()
+
+    print("--------------------------------------------")
+    print(f"Finished. Generated {total} approved pages.")
+    print("Breaking News individual pages were not generated.")
+    print("--------------------------------------------")
 
 
 if __name__ == "__main__":
     main()
-    
