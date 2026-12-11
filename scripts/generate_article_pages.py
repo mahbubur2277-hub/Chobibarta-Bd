@@ -1,3 +1,5 @@
+import html
+import json
 import re
 from pathlib import Path
 from urllib.parse import quote, urlparse, parse_qs
