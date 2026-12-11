@@ -725,7 +725,97 @@ if (image && news.image) {
   })
   .catch(error => console.error('Main news loading error:', error));
 </script>
+<script>
+(async function loadEditorial() {
+  const panel = document.getElementById('editorial-content');
+  if (!panel) return;
 
+  try {
+    const response = await fetch('/editorial/index.json');
+
+    if (!response.ok) {
+      throw new Error('Editorial index not found');
+    }
+
+    const data = await response.json();
+
+    const editorials = Array.isArray(data.editorials)
+      ? data.editorials
+      : [];
+
+    const approved = editorials
+      .filter(item =>
+        item &&
+        item.approved === true &&
+        item.title &&
+        item.body
+      )
+      .sort((a, b) =>
+        new Date(b.date || 0) - new Date(a.date || 0)
+      );
+
+    if (!approved.length) {
+      panel.textContent = 'সম্পাদকীয় লেখা শীঘ্রই প্রকাশিত হবে।';
+      return;
+    }
+
+    const article = approved[0];
+
+    panel.replaceChildren();
+
+    if (article.image) {
+      const img = document.createElement('img');
+      img.src = article.image;
+      img.alt = article.title;
+      img.style.cssText =
+        'width:100%;height:auto;max-height:210px;object-fit:cover;border-radius:6px;margin-bottom:10px;';
+      panel.appendChild(img);
+    }
+
+    const title = document.createElement('h3');
+    title.textContent = article.title;
+    title.style.cssText = 'font-size:19px;margin:5px 0;';
+    panel.appendChild(title);
+
+    const author = document.createElement('p');
+    author.textContent = article.author || '';
+    author.style.cssText = 'font-size:13px;color:#777;margin:4px 0;';
+    panel.appendChild(author);
+
+    const preview = document.createElement('p');
+    preview.textContent = article.body.substring(0, 280) + '...';
+    preview.style.cssText = 'font-size:14px;white-space:pre-line;';
+    panel.appendChild(preview);
+
+    const fullArticle = document.createElement('div');
+    fullArticle.textContent = article.body;
+    fullArticle.style.cssText =
+      'display:none;white-space:pre-wrap;line-height:1.9;font-size:15px;margin-top:12px;';
+    panel.appendChild(fullArticle);
+
+    const button = document.createElement('button');
+    button.textContent = 'সম্পূর্ণ সম্পাদকীয় পড়ুন →';
+    button.style.cssText =
+      'background:#b40000;color:white;border:0;padding:10px 15px;border-radius:5px;cursor:pointer;font-weight:bold;';
+
+    button.addEventListener('click', () => {
+      const isHidden = fullArticle.style.display === 'none';
+      fullArticle.style.display = isHidden ? 'block' : 'none';
+      button.textContent = isHidden
+        ? 'বন্ধ করুন'
+        : 'সম্পূর্ণ সম্পাদকীয় পড়ুন →';
+    });
+
+    panel.appendChild(button);
+
+  } catch (error) {
+    console.error('Editorial loading error:', error);
+    panel.textContent = 'সম্পাদকীয় লোড করা যায়নি।';
+  }
+})();
+</script>
+</body>
+</html>
 </body>
 </html>
 
