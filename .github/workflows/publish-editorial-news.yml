@@ -1,4 +1,4 @@
-name: Publish Editorial Index
+name: Publish Editorial Index and Individual Pages
 
 on:
   push:
@@ -7,6 +7,8 @@ on:
     paths:
       - 'editorial/*.json'
       - '!editorial/index.json'
+      - 'scripts/generate_article_pages.py'
+      - '.github/workflows/publish-editorial-news.yml'
   workflow_dispatch:
 
 permissions:
@@ -66,17 +68,22 @@ jobs:
               encoding="utf-8"
           )
 
-          print(f"Published {len(editorials)} approved editorial entries.")
+          print(f"Prepared {len(editorials)} approved editorial entries.")
           PY
 
-      - name: Commit and push index
+      - name: Generate Individual Editorial Pages
+        run: python3 scripts/generate_article_pages.py
+
+      - name: Commit and push Editorial Pages
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add editorial/index.json
+
+          git add editorial/index.json editorial/articles/
+
           if ! git diff --cached --quiet; then
-            git commit -m "Update editorial index"
+            git commit -m "Publish approved editorial pages"
             git push origin main
           else
-            echo "No changes to publish."
+            echo "No editorial changes to publish."
           fi
