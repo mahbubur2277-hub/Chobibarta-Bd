@@ -440,76 +440,56 @@ function setTranslateLabel() {{
         : "Translate to Bangla";
 }}
 
-async function translateText(text, from, to) {
+async function translateText(text, from, to) {{{{
+    // MyMemory free endpoint accepts short text requests. Split long text
+    // into UTF-8-safe chunks so Bengali characters are not cut in half.
     const encoder = new TextEncoder();
     const chunks = [];
     let current = "";
-    let bytes = 0;
+    let byteCount = 0;
+    const maxBytes = 450;
 
-    // MyMemory allows up to 500 bytes per request.
-    for (const char of text) {
-        const size = encoder.encode(char).length;
-
-        if (bytes + size > 450) {
+    for (const character of text) {{{{
+        const size = encoder.encode(character).length;
+        if (byteCount + size > maxBytes && current) {{{{
             chunks.push(current);
             current = "";
-            bytes = 0;
-        }
-
-        current += char;
-        bytes += size;
-    }
-
+            byteCount = 0;
+        }}}}
+        current += character;
+        byteCount += size;
+    }}}}
     if (current) chunks.push(current);
 
     const translatedParts = [];
-
-    for (const chunk of chunks) {
-        const params = new URLSearchParams({
-            q: chunk,
-            langpair: from + "|" + to,
-            mt: "1",
-            de: "info@chobibartabd.online"
-        });
+    for (const chunk of chunks) {{{{
+        const params = new URLSearchParams();
+        params.set("q", chunk);
+        params.set("langpair", from + "|" + to);
+        params.set("de", "info@chobibartabd.online");
 
         const response = await fetch(
-            "https://api.mymemory.translated.net/get?" +
-            params.toString()
+            "https://api.mymemory.translated.net/get?" + params.toString(),
+            {{{{ method: "GET", headers: {{{{ "Accept": "application/json" }}}} }}}}
         );
-
-        if (!response.ok) {
-            throw new Error("Translation service unavailable");
-        }
+        if (!response.ok) throw new Error("Translation service unavailable");
 
         const data = await response.json();
+        if (Number(data.responseStatus) !== 200) {{{{
+            throw new Error(data.responseDetails || "Translation failed");
+        }}}}
 
-        if (Number(data.responseStatus) !== 200) {
-            throw new Error(
-                data.responseDetails || "Translation failed"
-            );
-        }
+        const result = data.responseData && data.responseData.translatedText;
+        if (!result) throw new Error("Empty translation received");
 
-        const result = data.responseData.translatedText;
-
-        if (!result) {
-            throw new Error("Empty translation received");
-        }
-
+        // Decode HTML entities returned by the translation service safely.
         const decoder = document.createElement("textarea");
         decoder.innerHTML = result;
-
         translatedParts.push(decoder.value);
-    }
+    }}}}
 
     return translatedParts.join("");
-}
-    const endpoint = "https://translate.googleapis.com/translate_a/single?client=gtx&sl="
-        + from + "&tl=" + to + "&dt=t&q=" + encodeURIComponent(text);
-    const response = await fetch(endpoint);
-    if (!response.ok) throw new Error("Translation service unavailable");
-    const data = await response.json();
-    return (data[0] || []).map(part => part[0] || "").join("");
-}}
+}}}}
 
 async function translateArticle() {{
     const button = document.getElementById("translateButton");
@@ -855,7 +835,7 @@ def main():
     print("--------------------------------------------")
     print(f"Finished. Generated {total} approved pages.")
     print("Breaking News ticker is not modified by this generator.")
-    print("Translate: Headline News and Editorial only; dominant language detected from article text.")
+    print("Translate: Headline News and Editorial; Bengali/English direction detected from article text.")
     print("Copy Link: all generated individual pages; canonical URL copied without query parameters.")
     print("--------------------------------------------")
 
