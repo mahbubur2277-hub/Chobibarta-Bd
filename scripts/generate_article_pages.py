@@ -376,7 +376,9 @@ h1 {{
 <script>
 async function copyPageLink() {{
     const status = document.getElementById("copyStatus");
-    const link = window.location.href;
+    // Copy the permanent canonical URL, without tracking/query parameters.
+    const canonical = document.querySelector('link[rel="canonical"]');
+    const link = canonical ? canonical.href : (window.location.origin + window.location.pathname);
     try {{
         if (navigator.clipboard && window.isSecureContext) {{
             await navigator.clipboard.writeText(link);
@@ -399,17 +401,45 @@ async function copyPageLink() {{
 
 const originalTextValues = new Map();
 let translated = false;
+let sourceLanguage = "bn";
+
 function collectTextNodes(root) {{
     const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {{
         acceptNode(node) {{
-            return node.nodeValue.trim() ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
+            return node.nodeValue.trim()
+                ? NodeFilter.FILTER_ACCEPT
+                : NodeFilter.FILTER_REJECT;
         }}
     }});
     const nodes = [];
     while (walker.nextNode()) nodes.push(walker.currentNode);
     return nodes;
 }}
-function hasBangla(text) {{ return /[\u0980-\u09FF]/.test(text); }}
+
+// Detect the dominant script in the headline and article body.
+// Author names and interface labels are deliberately excluded.
+function detectArticleLanguage() {{
+    const title = document.getElementById("translationTitle");
+    const content = document.getElementById("translationContent");
+    const nodes = [
+        ...(title ? collectTextNodes(title) : []),
+        ...(content ? collectTextNodes(content) : [])
+    ];
+    const text = nodes.map(node => node.nodeValue).join(" ");
+    const banglaCount = (text.match(/[\u0980-\u09FF]/g) || []).length;
+    const latinCount = (text.match(/[A-Za-z]/g) || []).length;
+    return banglaCount >= latinCount ? "bn" : "en";
+}}
+
+function setTranslateLabel() {{
+    const button = document.getElementById("translateButton");
+    if (!button || translated) return;
+    sourceLanguage = detectArticleLanguage();
+    button.textContent = sourceLanguage === "bn"
+        ? "Translate to English"
+        : "Translate to Bangla";
+}}
+
 async function translateText(text, from, to) {{
     const endpoint = "https://translate.googleapis.com/translate_a/single?client=gtx&sl="
         + from + "&tl=" + to + "&dt=t&q=" + encodeURIComponent(text);
@@ -418,6 +448,7 @@ async function translateText(text, from, to) {{
     const data = await response.json();
     return (data[0] || []).map(part => part[0] || "").join("");
 }}
+
 async function translateArticle() {{
     const button = document.getElementById("translateButton");
     const status = document.getElementById("translateStatus");
@@ -426,48 +457,62 @@ async function translateArticle() {{
     const content = document.getElementById("translationContent");
     if (!button || !content || translated) return;
 
-    const nodes = [title, ...collectTextNodes(content)].filter(Boolean);
-    const allText = nodes.map(node => node.nodeType === 3 ? node.nodeValue : node.textContent).join(" ");
-    const to = hasBangla(allText) ? "en" : "bn";
-    const from = to === "en" ? "bn" : "en";
+    const nodes = [
+        ...(title ? collectTextNodes(title) : []),
+        ...collectTextNodes(content)
+    ];
+    const from = sourceLanguage;
+    const to = from === "bn" ? "en" : "bn";
+
     button.disabled = true;
     status.textContent = "Translating…";
 
     try {{
+        // Translate only the headline and article content, not author or controls.
         for (const node of nodes) {{
-            const original = node.nodeType === 3 ? node.nodeValue : node.textContent;
+            const original = node.nodeValue;
             if (!original.trim()) continue;
-            if (!originalTextValues.has(node)) originalTextValues.set(node, original);
-            const result = await translateText(original, from, to);
-            if (node.nodeType === 3) node.nodeValue = result;
-            else node.textContent = result;
+            if (!originalTextValues.has(node)) {{
+                originalTextValues.set(node, original);
+            }}
+            node.nodeValue = await translateText(original, from, to);
         }}
+
         translated = true;
         button.hidden = true;
         originalButton.hidden = false;
-        status.textContent = to === "en" ? "Translated into English." : "বাংলায় অনুবাদ হয়েছে।";
+        status.textContent = to === "en"
+            ? "Translated into English."
+            : "বাংলায় অনুবাদ হয়েছে।";
     }} catch (error) {{
+        // Restore any nodes already translated if a later request fails.
+        for (const [node, original] of originalTextValues.entries()) {{
+            if (node.isConnected) node.nodeValue = original;
+        }}
+        originalTextValues.clear();
         status.textContent = "Translation could not be completed. Please try again.";
     }} finally {{
         button.disabled = false;
     }}
 }}
+
 function showOriginal() {{
     for (const [node, original] of originalTextValues.entries()) {{
-        if (node.isConnected) {{
-            if (node.nodeType === 3) node.nodeValue = original;
-            else node.textContent = original;
-        }}
+        if (node.isConnected) node.nodeValue = original;
     }}
     originalTextValues.clear();
     translated = false;
+
     const button = document.getElementById("translateButton");
     const originalButton = document.getElementById("originalButton");
     const status = document.getElementById("translateStatus");
     if (button) button.hidden = false;
     if (originalButton) originalButton.hidden = true;
     if (status) status.textContent = "Original text restored.";
+    setTranslateLabel();
 }}
+
+setTranslateLabel();
 </script>
 </body>
 </html>
@@ -748,8 +793,8 @@ def main():
     print("--------------------------------------------")
     print(f"Finished. Generated {total} approved pages.")
     print("Breaking News ticker is not modified by this generator.")
-    print("Translate: Headline News and Editorial only.")
-    print("Copy Link: all generated individual pages.")
+    print("Translate: Headline News and Editorial only; dominant language detected from article text.")
+    print("Copy Link: all generated individual pages; canonical URL copied without query parameters.")
     print("--------------------------------------------")
 
 
