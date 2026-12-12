@@ -584,38 +584,30 @@ fetch('/headline-news/index.json')
   body.append(tag, title, summary);
   card.append(image, body);
 
+  // Every approved Headline News card opens its own generated article page.
+  // This slug rule matches scripts/generate_article_pages.py.
   card.addEventListener('click', () => {
-  const articleUrl = (item.article_url || '').trim();
-  const sourceUrl = (item.source_url || '').trim();
+    const savedUrl = (item.article_url || '').trim();
 
-  if (articleUrl) {
-    window.location.href = new URL(
-      articleUrl,
-      window.location.origin
-    ).href;
-    return;
-  }
-
-  if (/^https?:\/\//i.test(sourceUrl)) {
-    const source = new URL(sourceUrl);
-
-    if (source.pathname !== '/' || source.search) {
-      window.open(source.href, '_blank', 'noopener');
+    if (savedUrl) {
+      window.location.href = new URL(savedUrl, window.location.origin).href;
       return;
     }
-  }
 
-  const slug = (item.title_en || '')
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-|-$/g, '');
+    const articleTitle = String(item.title_bn || item.title_en || '').trim();
+    let slug = articleTitle.toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 90)
+      .replace(/-+$/g, '');
 
-  if (slug) {
-    window.location.href = '/news/' + slug + '.html';
-  } else {
-    alert('এই সংবাদের লিংক পাওয়া যায়নি।');
-  }
-});
+    if (!slug) {
+      const datePart = String(item.date || '').replace(/[^0-9]/g, '');
+      slug = datePart ? 'news-' + datePart : 'news-' + (approved.indexOf(item) + 1);
+    }
+
+    window.location.href = '/news/' + encodeURIComponent(slug) + '.html';
+  });
 
   grid.appendChild(card);
     });
@@ -712,6 +704,34 @@ fetch('/headline-news/index.json')
       news.summary_bn || news.summary_en || '';
     if (category) category.textContent = news.category || 'শীর্ষ সংবাদ';
     if (meta) meta.textContent = news.source || 'ছবি বার্তা';
+
+    // Make the lead story open its individual Headline News article page.
+    const mainCard = document.getElementById('main-news-card');
+    if (mainCard) {
+      const savedUrl = String(news.article_url || '').trim();
+      let slug = String(news.title_bn || news.title_en || '').trim()
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '')
+        .slice(0, 90)
+        .replace(/-+$/g, '');
+      if (!slug) {
+        const datePart = String(news.date || '').replace(/[^0-9]/g, '');
+        const approvedNews = items.filter(item =>
+          item && item.approved === true && item.main_news === true &&
+          (item.title_bn || item.title_en)
+        );
+        slug = datePart ? 'news-' + datePart : 'news-1';
+      }
+      mainCard.style.cursor = 'pointer';
+      mainCard.setAttribute('role', 'link');
+      mainCard.addEventListener('click', () => {
+        window.location.href = savedUrl
+          ? new URL(savedUrl, window.location.origin).href
+          : '/news/' + encodeURIComponent(slug) + '.html';
+      });
+    }
+
     const image = document.getElementById('main-news-image');
 
 if (image && news.image) {
@@ -732,27 +752,16 @@ if (image && news.image) {
 
   try {
     const response = await fetch('/editorial/index.json');
-
-    if (!response.ok) {
-      throw new Error('Editorial index not found');
-    }
+    if (!response.ok) throw new Error('Editorial index not found');
 
     const data = await response.json();
-
-    const editorials = Array.isArray(data.editorials)
-      ? data.editorials
-      : [];
+    const editorials = Array.isArray(data.editorials) ? data.editorials : [];
 
     const approved = editorials
       .filter(item =>
-        item &&
-        item.approved === true &&
-        item.title &&
-        item.body
+        item && item.approved === true && item.title && item.body
       )
-      .sort((a, b) =>
-        new Date(b.date || 0) - new Date(a.date || 0)
-      );
+      .sort((a, b) => new Date(b.date || 0) - new Date(a.date || 0));
 
     if (!approved.length) {
       panel.textContent = 'সম্পাদকীয় লেখা শীঘ্রই প্রকাশিত হবে।';
@@ -760,13 +769,13 @@ if (image && news.image) {
     }
 
     const article = approved[0];
-
     panel.replaceChildren();
 
     if (article.image) {
       const img = document.createElement('img');
       img.src = article.image;
       img.alt = article.title;
+      img.loading = 'lazy';
       img.style.cssText =
         'width:100%;height:auto;max-height:210px;object-fit:cover;border-radius:6px;margin-bottom:10px;';
       panel.appendChild(img);
@@ -783,29 +792,29 @@ if (image && news.image) {
     panel.appendChild(author);
 
     const preview = document.createElement('p');
-    preview.textContent = article.body.substring(0, 280) + '...';
+    preview.textContent = String(article.body).substring(0, 280) + '...';
     preview.style.cssText = 'font-size:14px;white-space:pre-line;';
     panel.appendChild(preview);
 
-    const fullArticle = document.createElement('div');
-    fullArticle.textContent = article.body;
-    fullArticle.style.cssText =
-      'display:none;white-space:pre-wrap;line-height:1.9;font-size:15px;margin-top:12px;';
-    panel.appendChild(fullArticle);
+    // Match the editorial slug generated by scripts/generate_article_pages.py.
+    const savedUrl = String(article.article_url || '').trim();
+    let slug = String(article.title).toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 90)
+      .replace(/-+$/g, '');
+    if (!slug) {
+      const datePart = String(article.date || '').replace(/[^0-9]/g, '');
+      slug = datePart ? 'editorial-' + datePart : 'editorial-1';
+    }
 
-    const button = document.createElement('button');
+    const button = document.createElement('a');
+    button.href = savedUrl
+      ? new URL(savedUrl, window.location.origin).href
+      : '/editorial/articles/' + encodeURIComponent(slug) + '.html';
     button.textContent = 'সম্পূর্ণ সম্পাদকীয় পড়ুন →';
     button.style.cssText =
-      'background:#b40000;color:white;border:0;padding:10px 15px;border-radius:5px;cursor:pointer;font-weight:bold;';
-
-    button.addEventListener('click', () => {
-      const isHidden = fullArticle.style.display === 'none';
-      fullArticle.style.display = isHidden ? 'block' : 'none';
-      button.textContent = isHidden
-        ? 'বন্ধ করুন'
-        : 'সম্পূর্ণ সম্পাদকীয় পড়ুন →';
-    });
-
+      'display:inline-block;background:#b40000;color:white;text-decoration:none;border:0;padding:10px 15px;border-radius:5px;cursor:pointer;font-weight:bold;';
     panel.appendChild(button);
 
   } catch (error) {
@@ -818,4 +827,3 @@ if (image && news.image) {
 </html>
 </body>
 </html>
-
