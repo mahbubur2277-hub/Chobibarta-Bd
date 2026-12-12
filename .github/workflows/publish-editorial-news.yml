@@ -6,16 +6,24 @@ on:
       - main
     paths:
       - 'editorial/*.json'
-      - '!editorial/index.json'
+      - 'headline-news/*.json'
+      - 'news/*.json'
+      - 'hot-of-the-day/*.json'
+      - 'video-clips/*.json'
       - 'scripts/generate_article_pages.py'
       - '.github/workflows/publish-editorial-news.yml'
+
   workflow_dispatch:
 
 permissions:
   contents: write
 
+concurrency:
+  group: publish-all-individual-pages
+  cancel-in-progress: false
+
 jobs:
-  build-editorial-index:
+  build-all-individual-pages:
     runs-on: ubuntu-latest
 
     steps:
@@ -23,8 +31,9 @@ jobs:
         uses: actions/checkout@v4
         with:
           ref: main
+          fetch-depth: 0
 
-      - name: Build Editorial Index
+      - name: Build Approved Editorial Index
         run: |
           python3 <<'PY'
           import json
@@ -40,7 +49,9 @@ jobs:
                   continue
 
               try:
-                  data = json.loads(path.read_text(encoding="utf-8"))
+                  data = json.loads(
+                      path.read_text(encoding="utf-8")
+                  )
 
                   if (
                       isinstance(data, dict)
@@ -59,6 +70,7 @@ jobs:
           )
 
           output = folder / "index.json"
+
           output.write_text(
               json.dumps(
                   {"editorials": editorials},
@@ -68,22 +80,25 @@ jobs:
               encoding="utf-8"
           )
 
-          print(f"Prepared {len(editorials)} approved editorial entries.")
+          print(
+              f"Prepared {len(editorials)} approved editorials."
+          )
           PY
 
-      - name: Generate Individual Editorial Pages
-        run: python3 scripts/generate_article_pages.py
+      - name: Generate All Approved Individual Pages
+        run: |
+          python3 scripts/generate_article_pages.py
 
-      - name: Commit and push Editorial Pages
+      - name: Commit All Generated Pages
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-          git add editorial/index.json editorial/articles/
+          git add -A
 
           if ! git diff --cached --quiet; then
-            git commit -m "Publish approved editorial pages"
+            git commit -m "Publish approved individual pages"
             git push origin main
           else
-            echo "No editorial changes to publish."
+            echo "No new approved pages to publish."
           fi
