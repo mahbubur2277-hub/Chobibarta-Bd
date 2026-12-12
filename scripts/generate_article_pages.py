@@ -440,7 +440,69 @@ function setTranslateLabel() {{
         : "Translate to Bangla";
 }}
 
-async function translateText(text, from, to) {{
+async function translateText(text, from, to) {
+    const encoder = new TextEncoder();
+    const chunks = [];
+    let current = "";
+    let bytes = 0;
+
+    // MyMemory allows up to 500 bytes per request.
+    for (const char of text) {
+        const size = encoder.encode(char).length;
+
+        if (bytes + size > 450) {
+            chunks.push(current);
+            current = "";
+            bytes = 0;
+        }
+
+        current += char;
+        bytes += size;
+    }
+
+    if (current) chunks.push(current);
+
+    const translatedParts = [];
+
+    for (const chunk of chunks) {
+        const params = new URLSearchParams({
+            q: chunk,
+            langpair: from + "|" + to,
+            mt: "1",
+            de: "info@chobibartabd.online"
+        });
+
+        const response = await fetch(
+            "https://api.mymemory.translated.net/get?" +
+            params.toString()
+        );
+
+        if (!response.ok) {
+            throw new Error("Translation service unavailable");
+        }
+
+        const data = await response.json();
+
+        if (Number(data.responseStatus) !== 200) {
+            throw new Error(
+                data.responseDetails || "Translation failed"
+            );
+        }
+
+        const result = data.responseData.translatedText;
+
+        if (!result) {
+            throw new Error("Empty translation received");
+        }
+
+        const decoder = document.createElement("textarea");
+        decoder.innerHTML = result;
+
+        translatedParts.push(decoder.value);
+    }
+
+    return translatedParts.join("");
+}
     const endpoint = "https://translate.googleapis.com/translate_a/single?client=gtx&sl="
         + from + "&tl=" + to + "&dt=t&q=" + encodeURIComponent(text);
     const response = await fetch(endpoint);
