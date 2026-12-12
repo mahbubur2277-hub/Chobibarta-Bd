@@ -129,28 +129,29 @@ h1 {
     color: #a71920;
     text-decoration: none;
 }
-.copy-area {
+.action-area {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
     margin-top: 26px;
     padding-top: 18px;
     border-top: 1px solid #ddd;
 }
-.copy-button {
+.action-button {
     background: #a71920;
     color: white;
     border: 0;
     border-radius: 5px;
-    padding: 11px 22px;
-    font-size: 16px;
+    padding: 11px 20px;
+    font-size: 15px;
     cursor: pointer;
 }
-.copy-button:hover {
-    background: #811319;
-}
-.copy-status {
-    margin-left: 10px;
-    color: #24733b;
-    font-size: 14px;
-}
+.action-button:hover { background: #811319; }
+.action-button.secondary { background: #46515c; }
+.action-button:disabled { opacity: .65; cursor: wait; }
+.action-status { color: #24733b; font-size: 14px; }
+.action-button[hidden] { display: none; }
 .site-footer {
     max-width: 900px;
     margin: auto;
@@ -191,9 +192,9 @@ h1 {
 
 <main class="container">
   <article class="article">
-    <h1>কৃত্রিম বুদ্ধিমত্তার ভবিষ্যৎ হুমকি ও আমাদের করণীয়</h1>
+    <h1 id="translationTitle">কৃত্রিম বুদ্ধিমত্তার ভবিষ্যৎ হুমকি ও আমাদের করণীয়</h1>
     <p class="author">মোহাম্মদ এম. রহমান, ১১ ডিসেম্বর ২০২৬ |</p>
-    <img class="hero" src="https://chobibartabd.online/images/edi-pic-ai.jpeg" alt="কৃত্রিম বুদ্ধিমত্তার ভবিষ্যৎ হুমকি ও আমাদের করণীয়" loading="eager"><div class="content">মানবসভ্যতার ইতিহাসে প্রতিটি নতুন প্রযুক্তি মানুষের জীবনকে নতুনভাবে পরিবর্তন করেছে। আগুনের আবিষ্কার থেকে শুরু করে শিল্পবিপ্লব, বিদ্যুতের ব্যবহার, ইন্টারনেট এবং ডিজিটাল বিপ্লব—প্রতিটি আবিষ্কার মানুষের সামনে সম্ভাবনার নতুন দরজা খুলে দিয়েছে। কিন্তু বর্তমান বিশ্বের সবচেয়ে আলোচিত ও শক্তিশালী প্রযুক্তিগত বিপ্লব হলো কৃত্রিম বুদ্ধিমত্তা বা আর্টিফিশিয়াল ইন্টেলিজেন্স (AI)। এই প্রযুক্তি মানুষের চিন্তা, কাজ, সিদ্ধান্ত গ্রহণ এবং জীবনযাপনের ধরনকে দ্রুত বদলে দিচ্ছে। প্রশ্ন হচ্ছে, এই পরিবর্তন কি মানবজাতির জন্য আশীর্বাদ হয়ে আসছে, নাকি ভবিষ্যতে এক ভয়াবহ হুমকির কারণ হয়ে দাঁড়াতে পারে?
+    <div id="translationContent"><img class="hero" src="https://chobibartabd.online/images/edi-pic-ai.jpeg" alt="কৃত্রিম বুদ্ধিমত্তার ভবিষ্যৎ হুমকি ও আমাদের করণীয়" loading="eager"><div class="content">মানবসভ্যতার ইতিহাসে প্রতিটি নতুন প্রযুক্তি মানুষের জীবনকে নতুনভাবে পরিবর্তন করেছে। আগুনের আবিষ্কার থেকে শুরু করে শিল্পবিপ্লব, বিদ্যুতের ব্যবহার, ইন্টারনেট এবং ডিজিটাল বিপ্লব—প্রতিটি আবিষ্কার মানুষের সামনে সম্ভাবনার নতুন দরজা খুলে দিয়েছে। কিন্তু বর্তমান বিশ্বের সবচেয়ে আলোচিত ও শক্তিশালী প্রযুক্তিগত বিপ্লব হলো কৃত্রিম বুদ্ধিমত্তা বা আর্টিফিশিয়াল ইন্টেলিজেন্স (AI)। এই প্রযুক্তি মানুষের চিন্তা, কাজ, সিদ্ধান্ত গ্রহণ এবং জীবনযাপনের ধরনকে দ্রুত বদলে দিচ্ছে। প্রশ্ন হচ্ছে, এই পরিবর্তন কি মানবজাতির জন্য আশীর্বাদ হয়ে আসছে, নাকি ভবিষ্যতে এক ভয়াবহ হুমকির কারণ হয়ে দাঁড়াতে পারে?
 
 এআইয়ের অগ্রযাত্রায় বিশ্ব কী ধরনের হুমকির মুখোমুখি হতে পারে?
 
@@ -231,13 +232,18 @@ h1 {
 
 
 মোহাম্মদ এম. রহমান
-সম্পাদক</div>
+সম্পাদক</div></div>
 
-    <div class="copy-area">
-      <button class="copy-button" onclick="copyPageLink()">
-        Copy Link
-      </button>
-      <span class="copy-status" id="copyStatus" aria-live="polite"></span>
+    <div class="action-area">
+      
+        <button class="action-button" id="translateButton" type="button" onclick="translateArticle()">Translate</button>
+        <button class="action-button secondary" id="originalButton" type="button" onclick="showOriginal()" hidden>Show Original</button>
+        <span class="action-status" id="translateStatus" aria-live="polite"></span>
+        
+      
+        <button class="action-button" type="button" onclick="copyPageLink()">Copy Link</button>
+        <span class="action-status" id="copyStatus" aria-live="polite"></span>
+        
     </div>
   </article>
 </main>
@@ -248,27 +254,98 @@ h1 {
 
 <script>
 async function copyPageLink() {
-    const link = window.location.href;
     const status = document.getElementById("copyStatus");
+    const link = window.location.href;
+    try {
+        if (navigator.clipboard && window.isSecureContext) {
+            await navigator.clipboard.writeText(link);
+        } else {
+            const field = document.createElement("textarea");
+            field.value = link;
+            field.style.position = "fixed";
+            field.style.opacity = "0";
+            document.body.appendChild(field);
+            field.select();
+            const copied = document.execCommand("copy");
+            field.remove();
+            if (!copied) throw new Error("Copy failed");
+        }
+        if (status) status.textContent = "Link copied successfully!";
+    } catch (error) {
+        if (status) status.textContent = "Please copy the URL from your browser.";
+    }
+}
+
+const originalTextValues = new Map();
+let translated = false;
+function collectTextNodes(root) {
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+        acceptNode(node) {
+            return node.nodeValue.trim() ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
+        }
+    });
+    const nodes = [];
+    while (walker.nextNode()) nodes.push(walker.currentNode);
+    return nodes;
+}
+function hasBangla(text) { return /[ঀ-৿]/.test(text); }
+async function translateText(text, from, to) {
+    const endpoint = "https://translate.googleapis.com/translate_a/single?client=gtx&sl="
+        + from + "&tl=" + to + "&dt=t&q=" + encodeURIComponent(text);
+    const response = await fetch(endpoint);
+    if (!response.ok) throw new Error("Translation service unavailable");
+    const data = await response.json();
+    return (data[0] || []).map(part => part[0] || "").join("");
+}
+async function translateArticle() {
+    const button = document.getElementById("translateButton");
+    const status = document.getElementById("translateStatus");
+    const originalButton = document.getElementById("originalButton");
+    const title = document.getElementById("translationTitle");
+    const content = document.getElementById("translationContent");
+    if (!button || !content || translated) return;
+
+    const nodes = [title, ...collectTextNodes(content)].filter(Boolean);
+    const allText = nodes.map(node => node.nodeType === 3 ? node.nodeValue : node.textContent).join(" ");
+    const to = hasBangla(allText) ? "en" : "bn";
+    const from = to === "en" ? "bn" : "en";
+    button.disabled = true;
+    status.textContent = "Translating…";
 
     try {
-        await navigator.clipboard.writeText(link);
-        status.textContent = "Link copied successfully!";
-    } catch (error) {
-        const field = document.createElement("textarea");
-        field.value = link;
-        document.body.appendChild(field);
-        field.select();
-
-        try {
-            document.execCommand("copy");
-            status.textContent = "Link copied successfully!";
-        } catch (copyError) {
-            status.textContent = "Please copy the URL from your browser.";
+        for (const node of nodes) {
+            const original = node.nodeType === 3 ? node.nodeValue : node.textContent;
+            if (!original.trim()) continue;
+            if (!originalTextValues.has(node)) originalTextValues.set(node, original);
+            const result = await translateText(original, from, to);
+            if (node.nodeType === 3) node.nodeValue = result;
+            else node.textContent = result;
         }
-
-        field.remove();
+        translated = true;
+        button.hidden = true;
+        originalButton.hidden = false;
+        status.textContent = to === "en" ? "Translated into English." : "বাংলায় অনুবাদ হয়েছে।";
+    } catch (error) {
+        status.textContent = "Translation could not be completed. Please try again.";
+    } finally {
+        button.disabled = false;
     }
+}
+function showOriginal() {
+    for (const [node, original] of originalTextValues.entries()) {
+        if (node.isConnected) {
+            if (node.nodeType === 3) node.nodeValue = original;
+            else node.textContent = original;
+        }
+    }
+    originalTextValues.clear();
+    translated = false;
+    const button = document.getElementById("translateButton");
+    const originalButton = document.getElementById("originalButton");
+    const status = document.getElementById("translateStatus");
+    if (button) button.hidden = false;
+    if (originalButton) originalButton.hidden = true;
+    if (status) status.textContent = "Original text restored.";
 }
 </script>
 </body>
