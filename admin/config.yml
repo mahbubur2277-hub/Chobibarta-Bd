@@ -5,9 +5,7 @@ backend:
 
 media_folder: "images"
 public_folder: "/images"
-
 publish_mode: editorial_workflow
-
 site_url: "https://www.chobibartabd.online"
 display_url: "https://www.chobibartabd.online"
 
@@ -27,27 +25,22 @@ collections:
         options:
           - "Bangla"
           - "English"
-
       - label: "English Headline"
         name: "title_en"
         widget: "string"
         required: false
-
       - label: "Bengali Headline"
         name: "title_bn"
         widget: "string"
         required: false
-
       - label: "English Summary"
         name: "summary_en"
         widget: "text"
         required: false
-
       - label: "Bengali Summary"
         name: "summary_bn"
         widget: "text"
         required: false
-
       - label: "Category"
         name: "category"
         widget: "select"
@@ -62,39 +55,31 @@ collections:
           - "Entertainment"
           - "Editorial"
           - "Miscellaneous"
-
       - label: "Show as Main News"
         name: "main_news"
         widget: "boolean"
         default: false
         required: false
-
       - label: "Original News Source"
         name: "source"
         widget: "string"
-
       - label: "Original Article Link"
         name: "source_url"
         widget: "string"
-
       - label: "Original Publication Date"
         name: "date"
         widget: "datetime"
-
       - label: "Draft Created Date"
         name: "draft_created_at"
         widget: "datetime"
-
       - label: "News Image"
         name: "image"
         widget: "image"
         required: false
-
       - label: "Image Caption"
         name: "image_caption"
         widget: "string"
         required: false
-
       - label: "Approved for Publication"
         name: "approved"
         widget: "boolean"
@@ -112,7 +97,6 @@ collections:
       - label: "Picture Title"
         name: "title"
         widget: "string"
-
       - label: "Slideshow Pictures (up to 3)"
         name: "images"
         widget: "list"
@@ -122,16 +106,13 @@ collections:
           label: "Picture"
           name: "image"
           widget: "image"
-
       - label: "Caption"
         name: "caption"
         widget: "text"
         required: false
-
       - label: "Publication Date"
         name: "date"
         widget: "datetime"
-
       - label: "Approved for Publication"
         name: "approved"
         widget: "boolean"
@@ -149,23 +130,18 @@ collections:
       - label: "Breaking Headline"
         name: "title"
         widget: "string"
-
       - label: "Original News Source"
         name: "source"
         widget: "string"
-
       - label: "Original Article Link"
         name: "source_url"
         widget: "string"
-
       - label: "Publication Date"
         name: "date"
         widget: "datetime"
-
       - label: "Draft Created Date"
         name: "draft_created_at"
         widget: "datetime"
-
       - label: "Approved for Publication"
         name: "approved"
         widget: "boolean"
@@ -183,21 +159,17 @@ collections:
       - label: "Video Title"
         name: "title"
         widget: "string"
-
       - label: "Bengali Caption"
         name: "caption_bn"
         widget: "text"
         required: false
-
       - label: "Video URL"
         name: "video_url"
         widget: "string"
         hint: "Paste a YouTube video link or a direct MP4 URL"
-
       - label: "Publication Date"
         name: "date"
         widget: "datetime"
-
       - label: "Approved for Publication"
         name: "approved"
         widget: "boolean"
@@ -215,31 +187,57 @@ collections:
       - label: "Article Title"
         name: "title"
         widget: "string"
-
       - label: "Author Name"
         name: "author"
         widget: "string"
-
       - label: "Short Summary"
         name: "summary"
         widget: "text"
         required: false
-
       - label: "Editorial Image"
         name: "image"
         widget: "image"
         required: false
-
       - label: "Full Editorial Article"
         name: "body"
         widget: "text"
-
       - label: "Publication Date"
         name: "date"
         widget: "datetime"
-
       - label: "Approved for Publication"
         name: "approved"
         widget: "boolean"
         default: false
-      
+
+  - name: "archive_requests"
+    label: "Archive Requests"
+    label_singular: "Archive Request"
+    folder: "archive-requests"
+    create: true
+    slug: "{{year}}-{{month}}-{{day}}-{{slug}}"
+    extension: "json"
+    format: "json"
+    fields:
+      - label: "English News Headline"
+        name: "title_en"
+        widget: "string"
+        required: false
+      - label: "Bengali News Headline"
+        name: "title_bn"
+        widget: "string"
+        required: false
+      - label: "Original Article Link"
+        name: "source_url"
+        widget: "string"
+        required: false
+      - label: "Original Publication Date"
+        name: "date"
+        widget: "datetime"
+      - label: "Original News Source"
+        name: "source"
+        widget: "string"
+        required: false
+      - label: "Archive Request"
+        name: "archive"
+        widget: "boolean"
+        default: true
