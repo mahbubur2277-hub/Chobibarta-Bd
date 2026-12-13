@@ -242,3 +242,34 @@ collections:
         name: "approved"
         widget: "boolean"
         default: false
+        - name: "archive_requests"
+    label: "Archive Requests"
+    label_singular: "Archive Request"
+    folder: "archive-requests"
+    create: true
+    slug: "{{year}}-{{month}}-{{day}}-{{slug}}"
+    extension: "json"
+    format: "json"
+    fields:
+      - label: "English News Headline"
+        name: "title_en"
+        widget: "string"
+        required: false
+      - label: "Bengali News Headline"
+        name: "title_bn"
+        widget: "string"
+        required: false
+      - label: "Original Publication Date"
+        name: "date"
+        widget: "datetime"
+      - label: "Original News Source"
+        name: "source"
+        widget: "string"
+      - label: "Original Article Link"
+        name: "source_url"
+        widget: "string"
+        required: false
+      - label: "Archive Request"
+        name: "archive"
+        widget: "boolean"
+        default: true
