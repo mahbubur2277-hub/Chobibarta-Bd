@@ -11,7 +11,7 @@ import xml.etree.ElementTree as ET
 
 
 # ChobiBarta BD news sources.
-# Original language is preserved. NO automatic translation.
+# Original language is preserved. No automatic translation.
 FEEDS = {
     "BBC News বাংলা":
         "https://feeds.bbci.co.uk/bengali/rss.xml",
@@ -35,13 +35,16 @@ OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
 USER_AGENT = (
     "Mozilla/5.0 (compatible; "
-    "ChobiBartaBD-NewsReader/3.0)"
+    "ChobiBartaBD-NewsReader/4.0)"
 )
 
 MAX_ITEMS_PER_FEED = 30
 MAX_AGE_DAYS = 7
 
+# One consistent collection timestamp for this run.
 now = datetime.now(timezone.utc)
+collection_timestamp = now.isoformat()
+collection_date = now.strftime("%Y-%m-%d")
 
 
 def iso_date(value):
@@ -123,7 +126,6 @@ def read_entry(entry):
     link = get_text(entry, "link")
 
     if not link:
-
         atom_link = entry.find(
             "{http://www.w3.org/2005/Atom}link"
         )
@@ -169,9 +171,7 @@ def create_news_item(
         else "English"
     )
 
-    # Preserve original language.
-    # Never translate.
-
+    # Preserve the original language.
     title_en = title if language == "English" else ""
     title_bn = title if language == "Bangla" else ""
 
@@ -179,7 +179,6 @@ def create_news_item(
     summary_bn = summary if language == "Bangla" else ""
 
     return {
-
         "language": language,
 
         "title_en": title_en,
@@ -194,16 +193,20 @@ def create_news_item(
         "source": source,
         "source_url": link,
 
-        # Original publication date.
-        # Keep blank if publisher does not supply one.
+        # Original publication date from the source.
         "date": published or "",
 
-        # Collection date is separate.
-        "draft_created_at": now.isoformat(),
+        # Collection timestamp: used for date-wise identification.
+        "draft_created_at": collection_timestamp,
+
+        # Also saved because the daily workflow uses collected_at
+        # to calculate the seven-day expiry period.
+        "collected_at": collection_timestamp,
 
         "image": "",
         "image_caption": "",
 
+        # Every collected item remains unpublished.
         "approved": False,
         "status": "needs_review"
     }
@@ -215,16 +218,8 @@ def save_draft(item):
         item["source_url"].encode("utf-8")
     ).hexdigest()[:12]
 
-    # Use collection date only for filename
-    # if original publication date is unavailable.
-
-    date_for_filename = (
-        item["date"][:10]
-        if item["date"]
-        else item["draft_created_at"][:10]
-    )
-
-    filename = f"{date_for_filename}-{url_hash}.json"
+    # Filename uses collection date, not publication date.
+    filename = f"{collection_date}-{url_hash}.json"
 
     filepath = OUTPUT_DIR / filename
 
@@ -243,7 +238,8 @@ def save_draft(item):
 
     print(
         f"Draft saved: {filename} "
-        f"({item['language']})"
+        f"({item['language']}) "
+        f"(collected {collection_date})"
     )
 
     return True
@@ -273,7 +269,6 @@ def collect_feed(source, url):
     saved = 0
 
     try:
-
         request = Request(
             url,
             headers={
@@ -303,12 +298,10 @@ def collect_feed(source, url):
             link = urljoin(url, link)
 
             if not is_recent(published):
-
                 print(f"Skipped old article: {title}")
                 continue
 
             if not published:
-
                 print(
                     "Notice: publication date unavailable; "
                     f"keeping article: {title}"
@@ -326,7 +319,6 @@ def collect_feed(source, url):
                 saved += 1
 
     except Exception as exc:
-
         print(f"Feed error ({source}): {exc}")
 
     return saved
@@ -337,6 +329,7 @@ def main():
     total = 0
 
     print("ChobiBarta BD Daily News Collection")
+    print(f"Collection date: {collection_date}")
     print("Language preservation: ENABLED")
     print("Automatic translation: DISABLED")
     print("--------------------------------")
@@ -349,10 +342,10 @@ def main():
 
     print("\n--------------------------------")
     print(f"New drafts saved: {total}")
+    print("Collection date saved in every draft.")
     print("All drafts remain unpublished.")
     print("Bangla remains Bangla.")
     print("English remains English.")
-    print("No translation performed.")
     print("Manual editorial approval required.")
     print("--------------------------------")
 
