@@ -24,6 +24,10 @@ collections:
       - "date"
       - "source"
     fields:
+      - label: "Headline"
+        name: "title"
+        widget: "string"
+
       - label: "News Language"
         name: "language"
         widget: "select"
@@ -39,6 +43,21 @@ collections:
       - label: "Bengali Headline"
         name: "title_bn"
         widget: "string"
+        required: false
+
+      - label: "Summary"
+        name: "summary"
+        widget: "text"
+        required: false
+
+      - label: "English Summary"
+        name: "summary_en"
+        widget: "text"
+        required: false
+
+      - label: "Bengali Summary"
+        name: "summary_bn"
+        widget: "text"
         required: false
 
       - label: "Original News Source"
@@ -58,19 +77,20 @@ collections:
         name: "collected_at"
         widget: "datetime"
 
-      - label: "English Summary"
-        name: "summary_en"
-        widget: "text"
-        required: false
-
-      - label: "Bengali Summary"
-        name: "summary_bn"
-        widget: "text"
-        required: false
-
       - label: "Category"
         name: "category"
         widget: "string"
+        required: false
+
+      - label: "Collection Status"
+        name: "status"
+        widget: "string"
+        required: false
+
+      - label: "Approved for Publication"
+        name: "approved"
+        widget: "boolean"
+        default: false
         required: false
 
   # EDITORIAL NEWS - SELECTED NEWS ONLY
