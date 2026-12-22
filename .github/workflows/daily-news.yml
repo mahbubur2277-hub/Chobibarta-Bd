@@ -1,277 +1,131 @@
+
 name: Daily News Collection
 
 on:
   workflow_dispatch:
+
   schedule:
     - cron: "0 5 * * *"
 
 permissions:
   contents: write
-  pull-requests: write
-  issues: write
+
+concurrency:
+  group: chobibarta-daily-news-collection
+  cancel-in-progress: false
 
 jobs:
   collect-news:
+    name: Collect and Maintain Seven-Day News Archive
+
     runs-on: ubuntu-latest
 
     steps:
-      # STEP 1: Get repository.
-      - name: Get repository
+
+      # STEP 1: Checkout repository
+      - name: Checkout repository
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
 
-      # STEP 2: Set up Python.
-      - name: Set up Python
+      # STEP 2: Setup Python
+      - name: Setup Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
 
-      # STEP 3: Check GitHub CLI.
-      - name: Install GitHub CLI
-        run: |
-          gh --version
-
-      # STEP 4: Configure Git.
+      # STEP 3: Configure Git
       - name: Configure Git
         run: |
           git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git config user.email \
+            "41898282+github-actions[bot]@users.noreply.github.com"
 
-      # STEP 5: Ensure Decap draft label exists.
-      - name: Prepare Decap draft label
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      # STEP 4: Create archive directory
+      - name: Prepare collected news archive
         run: |
-          gh label create "decap-cms/draft" \
-            --description "Unpublished Decap CMS draft" \
-            --color "D876E3" \
-            2>/dev/null || true
+          mkdir -p news-archive/items
 
-      # STEP 6: Remove expired unpublished drafts.
-      - name: Remove drafts older than seven days
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      # STEP 5: Run news collector
+      - name: Collect news from configured sources
+        run: |
+          python -u scripts/collect_news.py
+
+      # STEP 6: Validate collected news records
+      - name: Validate archive records
         run: |
           python - <<'PY'
           import json
-          import os
-          import subprocess
-          import base64
-          from datetime import datetime, timezone, timedelta
+          from pathlib import Path
 
-          repo = os.environ["GITHUB_REPOSITORY"]
-          cutoff = datetime.now(timezone.utc) - timedelta(days=7)
+          folder = Path("news-archive/items")
+          count = 0
 
-          def gh(*args):
-              return subprocess.run(
-                  ["gh", *args],
-                  check=True,
-                  capture_output=True,
-                  text=True
-              ).stdout.strip()
+          for path in folder.glob("*.json"):
+              data = json.loads(
+                  path.read_text(encoding="utf-8")
+              )
 
-          prs = json.loads(gh(
-              "pr", "list",
-              "--state", "open",
-              "--label", "decap-cms/draft",
-              "--json", "number,headRefName"
-          ))
+              required = [
+                  "language",
+                  "source",
+                  "source_url",
+                  "collected_at"
+              ]
 
-          for pr in prs:
-              number = pr["number"]
-              branch = pr["headRefName"]
+              missing = [
+                  key for key in required
+                  if not data.get(key)
+              ]
 
-              try:
-                  files = json.loads(gh(
-                      "pr", "view", str(number),
-                      "--json", "files",
-                      "--jq", ".files"
-                  ))
-
-                  expired = False
-
-                  for entry in files:
-                      path = entry["path"]
-
-                      if not (
-                          path.startswith("review/")
-                          and path.endswith(".json")
-                      ):
-                          continue
-
-                      content = gh(
-                          "api",
-                          f"repos/{repo}/contents/{path}",
-                          "-f", f"ref={branch}",
-                          "--jq", ".content"
-                      )
-
-                      data = json.loads(
-                          base64.b64decode(content).decode("utf-8")
-                      )
-
-                      if not isinstance(data, dict):
-                          continue
-
-                      if data.get("approved") is not False:
-                          continue
-
-                      created = data.get("draft_created_at")
-
-                      if not created:
-                          continue
-
-                      date = datetime.fromisoformat(
-                          created.replace("Z", "+00:00")
-                      )
-
-                      if date.tzinfo is None:
-                          date = date.replace(tzinfo=timezone.utc)
-
-                      if date <= cutoff:
-                          expired = True
-                          break
-
-                  if expired:
-                      print(f"Closing expired draft PR #{number}")
-
-                      gh(
-                          "pr", "close", str(number),
-                          "--delete-branch",
-                          "--comment",
-                          "Automatically closed: unpublished draft exceeded seven days."
-                      )
-
-              except Exception as error:
-                  print(
-                      f"Could not safely check PR #{number}: {error}"
+              if missing:
+                  raise ValueError(
+                      f"{path}: missing fields {missing}"
                   )
-                  print("Keeping this draft.")
 
-          print("Seven-day draft cleanup completed.")
+              if data["language"] not in ["Bangla", "English"]:
+                  raise ValueError(
+                      f"{path}: invalid language"
+                  )
+
+              if not (
+                  data.get("title_bn")
+                  or data.get("title_en")
+              ):
+                  raise ValueError(
+                      f"{path}: missing headline"
+                  )
+
+              count += 1
+
+          print(f"Validated archive records: {count}")
           PY
 
-      # STEP 7: Record existing review files.
-      - name: Record existing review files
+      # STEP 7: Save collected archive to GitHub
+      - name: Commit collected news archive
         run: |
-          mkdir -p review
+          git add news-archive/items/
 
-          find review -maxdepth 1 -type f -name "*.json" \
-            -printf "%f\n" | sort > /tmp/review-before.txt
+          if git diff --cached --quiet; then
+            echo "No archive changes to commit."
+            exit 0
+          fi
 
-      # STEP 8: Collect news.
-      - name: Collect available news headlines
+          git commit -m \
+            "Update seven-day collected news archive"
+
+          git push origin HEAD:main
+
+      # STEP 8: Completion report
+      - name: Collection summary
         run: |
-          python scripts/collect_news.py
-
-      # STEP 9: Identify newly collected files.
-      - name: Identify new drafts
-        run: |
-          find review -maxdepth 1 -type f -name "*.json" \
-            -printf "%f\n" | sort > /tmp/review-after.txt
-
-          comm -13 \
-            /tmp/review-before.txt \
-            /tmp/review-after.txt \
-            > /tmp/new-drafts.txt
-
-          echo "New draft files:"
-          cat /tmp/new-drafts.txt
-
-      # STEP 10: Create Decap editorial drafts.
-      - name: Create Decap editorial drafts
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          set -e
-
-          while IFS= read -r filename; do
-            [ -z "$filename" ] && continue
-
-            source_file="review/$filename"
-
-            if [ ! -f "$source_file" ]; then
-              echo "File not found: $source_file"
-              continue
-            fi
-
-            title=$(python -c '
-          import json,sys
-          d=json.load(open(sys.argv[1],encoding="utf-8"))
-          print(d.get("title_en") or d.get("title_bn") or "News draft")
-          ' "$source_file")
-
-            branch="cms/news/${filename%.json}"
-
-            # Do not create a duplicate if an open PR already exists.
-            existing=$(gh pr list \
-              --state open \
-              --head "$branch" \
-              --json number \
-              --jq 'length')
-
-            if [ "$existing" != "0" ]; then
-              echo "Open draft PR already exists: $filename"
-              continue
-            fi
-
-            # Remove a stale remote branch if it has no open PR.
-            remote_branch=$(git ls-remote --heads origin "refs/heads/$branch")
-
-            if [ -n "$remote_branch" ]; then
-              echo "Removing stale branch: $branch"
-              git push origin --delete "$branch"
-            fi
-
-            # Create a fresh branch from the latest main.
-            git fetch origin main
-
-            workdir=$(mktemp -d)
-
-            git worktree add \
-              -b "$branch" \
-              "$workdir" \
-              origin/main
-
-            mkdir -p "$workdir/review"
-
-            cp "$source_file" "$workdir/$source_file"
-
-            cd "$workdir"
-
-            git add "$source_file"
-
-            git commit -m "Create news draft: $title"
-
-            git push origin "$branch"
-
-            # Create an unpublished Decap editorial draft.
-            gh pr create \
-              --base main \
-              --head "$branch" \
-              --title "$title" \
-              --body "Automatically collected news draft.
-
-          Collection date: $(date -u +%Y-%m-%d)
-
-          Status: Unpublished.
-          Manual editorial approval required.
-          This draft will not be published automatically." \
-              --label "decap-cms/draft"
-
-            cd "$GITHUB_WORKSPACE"
-
-            git worktree remove "$workdir" --force
-
-            echo "Decap draft created: $filename"
-
-          done < /tmp/new-drafts.txt
-
-      # STEP 11: Confirm editorial approval protection.
-      - name: Confirm editorial approval protection
-        run: |
-          echo "Daily news collection completed."
-          echo "Drafts are submitted for manual editorial review."
-          echo "No Pull Request has been merged."
-          echo "No news has been automatically published."
+          echo "=================================="
+          echo "CHOBIBARTA BD NEWS COLLECTION"
+          echo "=================================="
+          echo "Collection completed."
+          echo "Archive: news-archive/items/"
+          echo "Retention: Seven days"
+          echo "Editorial drafts: Not created"
+          echo "Automatic publication: Disabled"
+          echo "Published articles: Protected"
+          echo "=================================="
