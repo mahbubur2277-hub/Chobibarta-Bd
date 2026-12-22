@@ -10,6 +10,70 @@ site_url: "https://www.chobibartabd.online"
 display_url: "https://www.chobibartabd.online"
 
 collections:
+
+  # AUTOMATIC NEWS COLLECTION - SEPARATE FROM EDITORIAL DRAFTS
+  - name: "collected_news"
+    label: "Collected News"
+    label_singular: "Collected News Item"
+    folder: "news-archive/items"
+    create: false
+    extension: "json"
+    format: "json"
+    sortable_fields:
+      - "collected_at"
+      - "date"
+      - "source"
+    fields:
+      - label: "News Language"
+        name: "language"
+        widget: "select"
+        options:
+          - "Bangla"
+          - "English"
+
+      - label: "English Headline"
+        name: "title_en"
+        widget: "string"
+        required: false
+
+      - label: "Bengali Headline"
+        name: "title_bn"
+        widget: "string"
+        required: false
+
+      - label: "Original News Source"
+        name: "source"
+        widget: "string"
+
+      - label: "Original Article Link"
+        name: "source_url"
+        widget: "string"
+
+      - label: "Original Publication Date"
+        name: "date"
+        widget: "datetime"
+        required: false
+
+      - label: "Collection Date"
+        name: "collected_at"
+        widget: "datetime"
+
+      - label: "English Summary"
+        name: "summary_en"
+        widget: "text"
+        required: false
+
+      - label: "Bengali Summary"
+        name: "summary_bn"
+        widget: "text"
+        required: false
+
+      - label: "Category"
+        name: "category"
+        widget: "string"
+        required: false
+
+  # EDITORIAL NEWS - SELECTED NEWS ONLY
   - name: "news"
     label: "News Headlines"
     label_singular: "News Headline"
