@@ -221,15 +221,6 @@ a{transition:color .18s ease}
 #hot-of-the-day-content img{display:block;width:100%;height:auto;max-height:260px;object-fit:cover}
 @media(max-width:680px){.hero-side{display:flex;flex-direction:column}}
 </style>
-<style id="category-news-rendering">
-#latest-news-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
-.category-news-link{display:block;padding:8px 0;border-bottom:1px solid #eee;font-weight:600;line-height:1.55}
-.category-news-link:hover{color:var(--red)}
-#main-news-feature .news-card{box-shadow:none;border:0;border-radius:0}
-#main-news-feature .news-img{min-height:180px}
-@media(max-width:680px){#latest-news-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:380px){#latest-news-grid{grid-template-columns:1fr}}
-</style>
 </head>
 <body>
   <div class="topbar">
@@ -290,9 +281,9 @@ a{transition:color .18s ease}
     <section class="hero-section">
       <div class="container hero-grid">
         <section class="latest-headlines card" id="latest-headlines">
-  <h2 class="section-title-row">প্রধান সংবাদ</h2>
-  <div id="main-news-feature" class="news-body">
-    প্রধান সংবাদ লোড হচ্ছে...
+  <h2 class="section-title-row">সর্বশেষ সংবাদ</h2>
+  <div id="latest-headlines-list">
+    সংবাদ লোড হচ্ছে...
   </div>
 </section>
 
@@ -322,7 +313,30 @@ a{transition:color .18s ease}
             <a href="#">সব দেখুন →</a>
           </div>
           <div class="news-grid" id="latest-news-grid">
-            <p>সর্বশেষ সংবাদ লোড হচ্ছে...</p>
+            <article class="news-card card">
+              <div class="news-img placeholder">রাজনীতি</div>
+              <div class="news-body"><span class="mini-tag">রাজনীতি</span><h3>রাজনীতির সর্বশেষ সংবাদ </h3><p>এই অংশে সংবাদের সংক্ষিপ্ত বিবরণ থাকবে। পাঠক ক্লিক করে পুরো সংবাদ পড়তে পারবেন।</p></div>
+            </article>
+            <article class="news-card card">
+              <div class="news-img placeholder">অর্থনীতি</div>
+              <div class="news-body"><span class="mini-tag">অর্থনীতি</span><h3>অর্থনীতি ও ব্যবসা-বাণিজ্যের সংবাদ</h3><p>বাজার, ব্যাংকিং, বাণিজ্য, রেমিট্যান্স ও অর্থনীতির গুরুত্বপূর্ণ খবরের জন্য এই সেকশন।</p></div>
+            </article>
+            <article class="news-card card">
+              <div class="news-img placeholder">প্রযুক্তি</div>
+              <div class="news-body"><span class="mini-tag">প্রযুক্তি</span><h3>প্রযুক্তি ও ডিজিটাল বাংলাদেশের খবর</h3><p>নতুন প্রযুক্তি, আইটি, সাইবার নিরাপত্তা ও উদ্ভাবনের আপডেট এখানে প্রকাশ করুন।</p></div>
+            </article>
+            <article class="news-card card">
+              <div class="news-img placeholder">বিনোদন</div>
+              <div class="news-body"><span class="mini-tag">বিনোদন</span><h3>বিনোদন জগতের নতুন খবর</h3><p>চলচ্চিত্র, নাটক, সংগীত, সংস্কৃতি ও তারকাদের সর্বশেষ খবরের জায়গা।</p></div>
+            </article>
+            <article class="news-card card">
+              <div class="news-img placeholder">শিক্ষা</div>
+              <div class="news-body"><span class="mini-tag">শিক্ষা</span><h3>শিক্ষা, বিশ্ববিদ্যালয় ও ক্যারিয়ার</h3><p>শিক্ষার্থী, ভর্তি, পরীক্ষা, স্কলারশিপ ও ক্যারিয়ার সংক্রান্ত সংবাদ প্রকাশ করুন।</p></div>
+            </article>
+            <article class="news-card card">
+              <div class="news-img placeholder">বিশেষ প্রতিবেদন</div>
+              <div class="news-body"><span class="mini-tag">বিশেষ</span><h3>বিশেষ প্রতিবেদন ও অনুসন্ধানী সংবাদ</h3><p>গুরুত্বপূর্ণ সামাজিক বিষয়, জনদুর্ভোগ ও মানবিক গল্পের জন্য বিশেষ প্রতিবেদন।</p></div>
+            </article>
           </div>
         </div>
 
@@ -354,18 +368,11 @@ a{transition:color .18s ease}
       </div>
     </section>
 
-    <section class="category-strip" id="news-categories">
+    <section class="category-strip">
       <div class="container category-grid">
-        <section class="category-block" id="bangladesh"><h3>বাংলাদেশ</h3><div id="category-bangladesh">সংবাদ লোড হচ্ছে...</div></section>
-        <section class="category-block" id="international"><h3>আন্তর্জাতিক</h3><div id="category-international">সংবাদ লোড হচ্ছে...</div></section>
-        <section class="category-block" id="politics"><h3>রাজনীতি</h3><div id="category-politics">সংবাদ লোড হচ্ছে...</div></section>
-        <section class="category-block" id="economy"><h3>অর্থনীতি</h3><div id="category-economy">সংবাদ লোড হচ্ছে...</div></section>
-        <section class="category-block" id="sports"><h3>খেলা</h3><div id="category-sports">সংবাদ লোড হচ্ছে...</div></section>
-        <section class="category-block" id="education"><h3>শিক্ষা</h3><div id="category-education">সংবাদ লোড হচ্ছে...</div></section>
-        <section class="category-block" id="technology"><h3>প্রযুক্তি</h3><div id="category-technology">সংবাদ লোড হচ্ছে...</div></section>
-        <section class="category-block" id="entertainment"><h3>বিনোদন</h3><div id="category-entertainment">সংবাদ লোড হচ্ছে...</div></section>
-        <section class="category-block" id="editorial-category"><h3>সম্পাদকীয়</h3><div id="category-editorial">সংবাদ লোড হচ্ছে...</div></section>
-        <section class="category-block" id="miscellaneous"><h3>অন্যান্য</h3><div id="category-miscellaneous">সংবাদ লোড হচ্ছে...</div></section>
+        <div class="category-block"><h3>বাংলাদেশ</h3><a href="#">জাতীয় খবরের শিরোনাম এক</a><a href="#">জাতীয় খবরের শিরোনাম দুই</a><a href="#">জাতীয় খবরের শিরোনাম তিন</a></div>
+        <div class="category-block"><h3>আন্তর্জাতিক</h3><a href="#">বিশ্ব সংবাদ শিরোনাম এক</a><a href="#">বিশ্ব সংবাদ শিরোনাম দুই</a><a href="#">বিশ্ব সংবাদ শিরোনাম তিন</a></div>
+        <div class="category-block"><h3>খেলা</h3><a href="#">খেলার সংবাদ শিরোনাম এক</a><a href="#">খেলার সংবাদ শিরোনাম দুই</a><a href="#">খেলার সংবাদ শিরোনাম তিন</a></div>
       </div>
     </section>
   </main>
@@ -525,158 +532,228 @@ panel.appendChild(heading);
   });
 </script>
   <script>
-(async function loadApprovedNewsByCategory() {
-  const categoryLabels = {
-    'Latest News': 'সর্বশেষ সংবাদ',
-    'Bangladesh': 'বাংলাদেশ',
-    'International': 'আন্তর্জাতিক',
-    'Politics': 'রাজনীতি',
-    'Economy': 'অর্থনীতি',
-    'Sports': 'খেলা',
-    'Education': 'শিক্ষা',
-    'Science & Technology': 'প্রযুক্তি',
-    'Entertainment': 'বিনোদন',
-    'Editorial': 'সম্পাদকীয়',
-    'Miscellaneous': 'অন্যান্য'
-  };
+fetch('/headline-news/index.json')
+  .then(response => {
+    if (!response.ok) throw new Error('Could not load headlines');
+    return response.json();
+  })
+  .then(items => {
+    const grid = document.getElementById('latest-headlines-list');
+    if (!grid || !Array.isArray(items)) return;
 
-  function articleUrl(item, index) {
-    const savedUrl = String(item.article_url || '').trim();
-    if (savedUrl) return new URL(savedUrl, window.location.origin).href;
-    const title = String(item.title_bn || item.title_en || '').trim();
-    let slug = title.toLowerCase()
+    const approved = items.filter(item =>
+      item && item.approved === true &&
+      (item.title_bn || item.title_en)
+    );
+
+    if (!approved.length) return;
+
+    grid.innerHTML = '';
+
+    approved.forEach(item => {
+  const card = document.createElement('article');
+  card.className = 'news-card card';
+  card.style.cursor = 'pointer';
+
+  const image = document.createElement('div');
+  image.className = 'news-img';
+
+  if (item.image) {
+    const img = document.createElement('img');
+    img.src = item.image.startsWith('/')
+      ? item.image
+      : '/' + item.image;
+    img.alt = item.title_bn || item.title_en || 'সংবাদ';
+    img.loading = 'lazy';
+
+    img.onerror = function () {
+      image.classList.add('placeholder');
+      image.textContent = item.category || 'সংবাদ';
+    };
+
+    image.appendChild(img);
+  } else {
+    image.classList.add('placeholder');
+    image.textContent = item.category || 'সংবাদ';
+  }
+
+  const body = document.createElement('div');
+  body.className = 'news-body';
+
+  const tag = document.createElement('span');
+  tag.className = 'mini-tag';
+  tag.textContent = item.category || 'সংবাদ';
+
+  const title = document.createElement('h3');
+  title.textContent = item.title_bn || item.title_en;
+
+  const summary = document.createElement('p');
+  summary.textContent =
+    item.summary_bn || item.summary_en || '';
+
+  body.append(tag, title, summary);
+  card.append(image, body);
+
+  // Every approved Headline News card opens its own generated article page.
+  // This slug rule matches scripts/generate_article_pages.py.
+  card.addEventListener('click', () => {
+    const savedUrl = (item.article_url || '').trim();
+
+    if (savedUrl) {
+      window.location.href = new URL(savedUrl, window.location.origin).href;
+      return;
+    }
+
+    const articleTitle = String(item.title_bn || item.title_en || '').trim();
+    let slug = articleTitle.toLowerCase()
       .replace(/[^a-z0-9]+/g, '-')
       .replace(/^-+|-+$/g, '')
       .slice(0, 90)
       .replace(/-+$/g, '');
+
     if (!slug) {
       const datePart = String(item.date || '').replace(/[^0-9]/g, '');
-      slug = datePart ? 'news-' + datePart : 'news-' + (index + 1);
-    }
-    return '/news/' + encodeURIComponent(slug) + '.html';
-  }
-
-  function makeCard(item, index, compact = false) {
-    const card = document.createElement(compact ? 'a' : 'article');
-    card.className = compact ? 'category-news-link' : 'news-card card';
-    if (compact) {
-      card.href = articleUrl(item, index);
-      card.textContent = item.title_bn || item.title_en || 'সংবাদ';
-      return card;
+      slug = datePart ? 'news-' + datePart : 'news-' + (approved.indexOf(item) + 1);
     }
 
-    card.style.cursor = 'pointer';
-    const imageBox = document.createElement('div');
-    imageBox.className = 'news-img';
-    if (item.image) {
-      const image = document.createElement('img');
-      image.src = /^https?:\/\//i.test(item.image)
-        ? item.image
-        : new URL(item.image.startsWith('/') ? item.image : '/' + item.image, window.location.origin).href;
-      image.alt = item.title_bn || item.title_en || 'সংবাদ';
-      image.loading = 'lazy';
-      image.onerror = () => {
-        image.remove();
-        imageBox.classList.add('placeholder');
-        imageBox.textContent = categoryLabels[item.category] || 'সংবাদ';
-      };
-      imageBox.appendChild(image);
-    } else {
-      imageBox.classList.add('placeholder');
-      imageBox.textContent = categoryLabels[item.category] || 'সংবাদ';
-    }
+    window.location.href = '/news/' + encodeURIComponent(slug) + '.html';
+  });
 
-    const body = document.createElement('div');
-    body.className = 'news-body';
-    const tag = document.createElement('span');
-    tag.className = 'mini-tag';
-    tag.textContent = categoryLabels[item.category] || item.category;
-    const title = document.createElement('h3');
-    title.textContent = item.title_bn || item.title_en;
-    const summary = document.createElement('p');
-    summary.textContent = item.summary_bn || item.summary_en || '';
-    body.append(tag, title, summary);
-    card.append(imageBox, body);
-    card.addEventListener('click', () => {
-      window.location.href = articleUrl(item, index);
+  grid.appendChild(card);
     });
-    return card;
-  }
+  })
+  .catch(error => console.error('Headline error:', error));
+</script>
+<script>
+(async function loadVideoClips() {
+  const panel = document.getElementById('video-clips-content');
+  if (!panel) return;
 
   try {
-    const response = await fetch('/headline-news/index.json');
-    if (!response.ok) throw new Error('Headline news index not found');
+    const response = await fetch('/video-clips/index.json');
+    if (!response.ok) throw new Error('Video index not found');
+
     const data = await response.json();
-    if (!Array.isArray(data)) throw new Error('Headline news data is not an array');
+    const videos = Array.isArray(data.videos) ? data.videos : [];
 
-    // Only manually approved articles with a recognised, explicitly selected category are displayed.
-    const approved = data.filter(item =>
-      item && item.approved === true &&
-      typeof item.category === 'string' &&
-      Object.prototype.hasOwnProperty.call(categoryLabels, item.category) &&
-      (item.title_bn || item.title_en)
-    ).sort((a, b) => new Date(b.date || b.collected_at || 0) - new Date(a.date || a.collected_at || 0));
+    const video = videos.find(item =>
+      item &&
+      item.approved === true &&
+      typeof item.video_url === 'string' &&
+      item.video_url.trim()
+    );
 
-    // Main News is a separate featured placement, selected only by the CMS checkbox.
-    const mainNews = approved.find(item => item.main_news === true);
-    const mainPanel = document.getElementById('main-news-feature');
-    if (mainPanel) {
-      mainPanel.replaceChildren();
-      if (mainNews) {
-        const index = approved.indexOf(mainNews);
-        mainPanel.appendChild(makeCard(mainNews, index));
-      } else {
-        mainPanel.textContent = 'এখনো কোনো অনুমোদিত প্রধান সংবাদ নির্বাচন করা হয়নি।';
-      }
+    if (!video) {
+      panel.textContent = 'ভিডিও শীঘ্রই প্রকাশিত হবে।';
+      return;
     }
 
-    // Latest News is an explicit category. Other categories never flow into this section automatically.
-    const latestGrid = document.getElementById('latest-news-grid');
-    if (latestGrid) {
-      latestGrid.replaceChildren();
-      const latestItems = approved.filter(item => item.category === 'Latest News');
-      if (!latestItems.length) {
-        latestGrid.textContent = 'সর্বশেষ সংবাদ বিভাগে এখনো কোনো অনুমোদিত সংবাদ নেই।';
-      } else {
-        latestItems.forEach(item => latestGrid.appendChild(makeCard(item, approved.indexOf(item))));
-      }
+    const match = video.video_url.match(
+      /(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/))([\w-]{11})/
+    );
+
+    if (!match) {
+      panel.textContent = 'ভিডিও লিংকটি সঠিক নয়।';
+      return;
     }
 
-    // Each category block receives only articles whose category exactly matches that block.
-    const categoryTargets = {
-      'Bangladesh': 'category-bangladesh',
-      'International': 'category-international',
-      'Politics': 'category-politics',
-      'Economy': 'category-economy',
-      'Sports': 'category-sports',
-      'Education': 'category-education',
-      'Science & Technology': 'category-technology',
-      'Entertainment': 'category-entertainment',
-      'Editorial': 'category-editorial',
-      'Miscellaneous': 'category-miscellaneous'
-    };
+    panel.replaceChildren();
 
-    Object.entries(categoryTargets).forEach(([category, elementId]) => {
-      const target = document.getElementById(elementId);
-      if (!target) return;
-      target.replaceChildren();
-      const matches = approved.filter(item => item.category === category);
-      if (!matches.length) {
-        target.textContent = 'এই বিভাগে এখনো কোনো অনুমোদিত সংবাদ নেই।';
-        return;
-      }
-      matches.slice(0, 8).forEach(item => {
-        target.appendChild(makeCard(item, approved.indexOf(item), true));
-      });
-    });
+    const title = document.createElement('h4');
+    title.textContent =
+      video.caption_bn || video.title || 'ভিডিও ক্লিপ';
+    panel.appendChild(title);
+
+    const frame = document.createElement('iframe');
+    frame.src =
+      'https://www.youtube-nocookie.com/embed/' + match[1];
+    frame.title = video.title || 'ChobiBarta BD Video';
+    frame.loading = 'lazy';
+    frame.allow =
+      'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
+    frame.allowFullscreen = true;
+    frame.style.width = '100%';
+    frame.style.aspectRatio = '16 / 9';
+    frame.style.border = '0';
+
+    panel.appendChild(frame);
   } catch (error) {
-    console.error('Category news loading error:', error);
-    const mainPanel = document.getElementById('main-news-feature');
-    const latestGrid = document.getElementById('latest-news-grid');
-    if (mainPanel) mainPanel.textContent = 'সংবাদ লোড করা যায়নি।';
-    if (latestGrid) latestGrid.textContent = 'সংবাদ লোড করা যায়নি।';
+    console.error('Video Clips loading error:', error);
+    panel.textContent = 'ভিডিও লোড করা যায়নি।';
   }
 })();
+</script>
+<script> fetch('/headline-news/index.json')
+  .then(response => {
+    if (!response.ok) throw new Error('News file not found');
+    return response.json();
+  })
+  .then(items => {
+    if (!Array.isArray(items)) return;
+
+    const news = items
+    .filter(item =>
+        item &&
+        item.approved === true &&
+        item.main_news === true &&
+        (item.title_bn || item.title_en)
+    )
+    .sort((a, b) =>
+        new Date(b.date || 0) - new Date(a.date || 0)
+    )[0];
+
+    if (!news) return;
+
+    const title = document.getElementById('main-news-title');
+    const summary = document.getElementById('main-news-summary');
+    const category = document.getElementById('main-news-category');
+    const meta = document.getElementById('main-news-meta');
+
+    if (title) title.textContent = news.title_bn || news.title_en;
+    if (summary) summary.textContent =
+      news.summary_bn || news.summary_en || '';
+    if (category) category.textContent = news.category || 'শীর্ষ সংবাদ';
+    if (meta) meta.textContent = news.source || 'ছবি বার্তা';
+
+    // Make the lead story open its individual Headline News article page.
+    const mainCard = document.getElementById('main-news-card');
+    if (mainCard) {
+      const savedUrl = String(news.article_url || '').trim();
+      let slug = String(news.title_bn || news.title_en || '').trim()
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '')
+        .slice(0, 90)
+        .replace(/-+$/g, '');
+      if (!slug) {
+        const datePart = String(news.date || '').replace(/[^0-9]/g, '');
+        const approvedNews = items.filter(item =>
+          item && item.approved === true && item.main_news === true &&
+          (item.title_bn || item.title_en)
+        );
+        slug = datePart ? 'news-' + datePart : 'news-1';
+      }
+      mainCard.style.cursor = 'pointer';
+      mainCard.setAttribute('role', 'link');
+      mainCard.addEventListener('click', () => {
+        window.location.href = savedUrl
+          ? new URL(savedUrl, window.location.origin).href
+          : '/news/' + encodeURIComponent(slug) + '.html';
+      });
+    }
+
+    const image = document.getElementById('main-news-image');
+
+if (image && news.image) {
+  image.src = news.image.startsWith('http')
+  ? news.image
+  : new URL(news.image, window.location.origin).href;
+  image.alt = news.title_bn || news.title_en || 'প্রধান সংবাদ';
+  image.style.display = 'block';
+}
+
+  })
+  .catch(error => console.error('Main news loading error:', error));
 </script>
 <script>
 (async function loadEditorial() {
