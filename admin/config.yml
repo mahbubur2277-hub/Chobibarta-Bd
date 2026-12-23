@@ -78,10 +78,11 @@ collections:
         widget: "datetime"
 
       # MANUAL CATEGORY SELECTION
-      - label: "Category"
+      - label: "Website Category"
         name: "category"
         widget: "select"
         options:
+          - "Latest News"
           - "Bangladesh"
           - "International"
           - "Politics"
@@ -92,7 +93,7 @@ collections:
           - "Entertainment"
           - "Editorial"
           - "Miscellaneous"
-        required: false
+        required: true
 
       - label: "Collection Status"
         name: "status"
@@ -142,10 +143,12 @@ collections:
         widget: "text"
         required: false
 
-      - label: "Category"
+      # MANUAL CATEGORY SELECTION
+      - label: "Website Category"
         name: "category"
         widget: "select"
         options:
+          - "Latest News"
           - "Bangladesh"
           - "International"
           - "Politics"
@@ -156,6 +159,7 @@ collections:
           - "Entertainment"
           - "Editorial"
           - "Miscellaneous"
+        required: true
 
       - label: "Show as Main News"
         name: "main_news"
