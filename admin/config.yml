@@ -103,7 +103,7 @@ collections:
         name: "approved"
         widget: "boolean"
         default: false
-        required: false
+        required: true
 
   # EDITORIAL NEWS
   - name: "news"
