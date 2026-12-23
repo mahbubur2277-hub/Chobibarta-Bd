@@ -11,7 +11,7 @@ display_url: "https://www.chobibartabd.online"
 
 collections:
 
-  # AUTOMATIC NEWS COLLECTION - SEPARATE FROM EDITORIAL DRAFTS
+  # AUTOMATIC NEWS COLLECTION
   - name: "collected_news"
     label: "Collected News"
     label_singular: "Collected News Item"
@@ -77,9 +77,21 @@ collections:
         name: "collected_at"
         widget: "datetime"
 
+      # MANUAL CATEGORY SELECTION
       - label: "Category"
         name: "category"
-        widget: "string"
+        widget: "select"
+        options:
+          - "Bangladesh"
+          - "International"
+          - "Politics"
+          - "Economy"
+          - "Sports"
+          - "Education"
+          - "Science & Technology"
+          - "Entertainment"
+          - "Editorial"
+          - "Miscellaneous"
         required: false
 
       - label: "Collection Status"
@@ -93,7 +105,7 @@ collections:
         default: false
         required: false
 
-  # EDITORIAL NEWS - SELECTED NEWS ONLY
+  # EDITORIAL NEWS
   - name: "news"
     label: "News Headlines"
     label_singular: "News Headline"
@@ -109,22 +121,27 @@ collections:
         options:
           - "Bangla"
           - "English"
+
       - label: "English Headline"
         name: "title_en"
         widget: "string"
         required: false
+
       - label: "Bengali Headline"
         name: "title_bn"
         widget: "string"
         required: false
+
       - label: "English Summary"
         name: "summary_en"
         widget: "text"
         required: false
+
       - label: "Bengali Summary"
         name: "summary_bn"
         widget: "text"
         required: false
+
       - label: "Category"
         name: "category"
         widget: "select"
@@ -139,36 +156,45 @@ collections:
           - "Entertainment"
           - "Editorial"
           - "Miscellaneous"
+
       - label: "Show as Main News"
         name: "main_news"
         widget: "boolean"
         default: false
         required: false
+
       - label: "Original News Source"
         name: "source"
         widget: "string"
+
       - label: "Original Article Link"
         name: "source_url"
         widget: "string"
+
       - label: "Original Publication Date"
         name: "date"
         widget: "datetime"
+
       - label: "Draft Created Date"
         name: "draft_created_at"
         widget: "datetime"
+
       - label: "News Image"
         name: "image"
         widget: "image"
         required: false
+
       - label: "Image Caption"
         name: "image_caption"
         widget: "string"
         required: false
+
       - label: "Approved for Publication"
         name: "approved"
         widget: "boolean"
         default: false
 
+  # HOT OF THE DAY
   - name: "hot_of_the_day"
     label: "Hot of the Day"
     label_singular: "Hot of the Day Item"
@@ -181,6 +207,7 @@ collections:
       - label: "Picture Title"
         name: "title"
         widget: "string"
+
       - label: "Slideshow Pictures (up to 3)"
         name: "images"
         widget: "list"
@@ -190,18 +217,22 @@ collections:
           label: "Picture"
           name: "image"
           widget: "image"
+
       - label: "Caption"
         name: "caption"
         widget: "text"
         required: false
+
       - label: "Publication Date"
         name: "date"
         widget: "datetime"
+
       - label: "Approved for Publication"
         name: "approved"
         widget: "boolean"
         default: false
 
+  # BREAKING NEWS
   - name: "breaking_news"
     label: "Breaking News"
     label_singular: "Breaking News Item"
@@ -214,23 +245,29 @@ collections:
       - label: "Breaking Headline"
         name: "title"
         widget: "string"
+
       - label: "Original News Source"
         name: "source"
         widget: "string"
+
       - label: "Original Article Link"
         name: "source_url"
         widget: "string"
+
       - label: "Publication Date"
         name: "date"
         widget: "datetime"
+
       - label: "Draft Created Date"
         name: "draft_created_at"
         widget: "datetime"
+
       - label: "Approved for Publication"
         name: "approved"
         widget: "boolean"
         default: false
 
+  # VIDEO CLIPS
   - name: "video_clips"
     label: "Video Clips"
     label_singular: "Video Clip"
@@ -243,22 +280,27 @@ collections:
       - label: "Video Title"
         name: "title"
         widget: "string"
+
       - label: "Bengali Caption"
         name: "caption_bn"
         widget: "text"
         required: false
+
       - label: "Video URL"
         name: "video_url"
         widget: "string"
         hint: "Paste a YouTube video link or a direct MP4 URL"
+
       - label: "Publication Date"
         name: "date"
         widget: "datetime"
+
       - label: "Approved for Publication"
         name: "approved"
         widget: "boolean"
         default: false
 
+  # EDITORIAL
   - name: "editorial"
     label: "Editorial"
     label_singular: "Editorial Article"
@@ -271,28 +313,35 @@ collections:
       - label: "Article Title"
         name: "title"
         widget: "string"
+
       - label: "Author Name"
         name: "author"
         widget: "string"
+
       - label: "Short Summary"
         name: "summary"
         widget: "text"
         required: false
+
       - label: "Editorial Image"
         name: "image"
         widget: "image"
         required: false
+
       - label: "Full Editorial Article"
         name: "body"
         widget: "text"
+
       - label: "Publication Date"
         name: "date"
         widget: "datetime"
+
       - label: "Approved for Publication"
         name: "approved"
         widget: "boolean"
         default: false
 
+  # ARCHIVE REQUESTS
   - name: "archive_requests"
     label: "Archive Requests"
     label_singular: "Archive Request"
@@ -306,21 +355,26 @@ collections:
         name: "title_en"
         widget: "string"
         required: false
+
       - label: "Bengali News Headline"
         name: "title_bn"
         widget: "string"
         required: false
+
       - label: "Original Article Link"
         name: "source_url"
         widget: "string"
         required: false
+
       - label: "Original Publication Date"
         name: "date"
         widget: "datetime"
+
       - label: "Original News Source"
         name: "source"
         widget: "string"
         required: false
+
       - label: "Archive Request"
         name: "archive"
         widget: "boolean"
