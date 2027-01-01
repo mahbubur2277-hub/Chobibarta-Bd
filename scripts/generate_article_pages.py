@@ -13,7 +13,7 @@ BASE_URL = "https://chobibartabd.online"
 
 SOURCES = {
     "news": {
-        "file": Path("headline-news/index.json"),
+        "folder": Path("published-news"),
         "output": Path("news"),
     },
     "editorial": {
@@ -561,34 +561,59 @@ setTranslateLabel();
 
 
 def generate_news():
-    data = load_json(SOURCES["news"]["file"])
-    if data is None:
-        return 0
+    """Generate public article pages from Published News records only.
 
-    records = approved_records(data, "news")
+    Each published article is stored as an individual JSON file in
+    published-news/. Its filename (or explicit article_slug) is the
+    permanent page slug. Archived records are not read from this folder.
+    """
+    folder = SOURCES["news"]["folder"]
     output = SOURCES["news"]["output"]
     output.mkdir(parents=True, exist_ok=True)
 
-    used = set()
-    count = 0
+    if not folder.exists():
+        print(f"Published News folder not found: {folder}; no news pages generated.")
+        return 0
 
-    for index, item in enumerate(records, 1):
-        title = item.get("title_bn") or item.get("title_en")
-        if not title:
+    count = 0
+    used = set()
+
+    for path in sorted(folder.glob("*.json")):
+        try:
+            item = json.loads(path.read_text(encoding="utf-8"))
+        except (json.JSONDecodeError, OSError) as exc:
+            print(f"Skipping invalid published article {path}: {exc}")
             continue
 
-        slug = make_slug(title, item.get("date"), index, "news")
-        original = slug
-        suffix = 2
-        while slug in used:
-            slug = f"{original}-{suffix}"
-            suffix += 1
+        if not isinstance(item, dict):
+            print(f"Skipping {path}: article record must be a JSON object.")
+            continue
+
+        if item.get("approved") is not True or item.get("archive") is True:
+            print(f"Skipping non-public article: {path}")
+            continue
+
+        title = item.get("title_bn") or item.get("title_en")
+        if not title:
+            print(f"Skipping article without a headline: {path}")
+            continue
+
+        # Preserve the filename as the permanent URL slug. The workflow
+        # should retain this filename when moving a record to the archive.
+        slug = str(item.get("article_slug") or path.stem).strip()
+        slug = re.sub(r"[^A-Za-z0-9_-]", "-", slug).strip("-")
+        if not slug:
+            slug = make_slug(title, item.get("date"), count + 1, "news")
+
+        if slug in used:
+            raise SystemExit(f"ERROR: Duplicate Published News slug: {slug}")
         used.add(slug)
 
         summary = (
             item.get("summary_bn")
             or item.get("summary_en")
             or item.get("summary_original")
+            or item.get("summary")
             or ""
         )
 
@@ -604,9 +629,7 @@ def generate_news():
         content += f'<div class="content">{safe_text(summary)}</div>'
 
         source = str(item.get("source") or "").strip()
-        source_url = safe_url(
-            item.get("source_url") or item.get("url")
-        )
+        source_url = safe_url(item.get("source_url") or item.get("url"))
 
         if source_url:
             content += (
@@ -627,7 +650,7 @@ def generate_news():
         )
 
         (output / f"{slug}.html").write_text(page, encoding="utf-8")
-        print(f"Generated Headline News: {slug}.html")
+        print(f"Generated Published News article: {slug}.html")
         count += 1
 
     return count
