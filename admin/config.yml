@@ -1,3 +1,4 @@
+
 backend:
   name: turbo-github
   turbo_site_id: ea067d0b-50d0-4b85-a86f-470665d1df13
@@ -115,7 +116,7 @@ collections:
         default: false
         required: true
 
-  # EDITORIAL NEWS
+  # NEWS HEADLINES - DRAFT AND APPROVAL
   - name: "news"
     label: "News Headlines"
     label_singular: "News Headline"
@@ -205,6 +206,166 @@ collections:
         name: "approved"
         widget: "boolean"
         default: false
+
+  # PUBLISHED NEWS
+  - name: "published_news"
+    label: "Published News"
+    label_singular: "Published Article"
+    folder: "published-news"
+    create: false
+    extension: "json"
+    format: "json"
+    sortable_fields:
+      - "date"
+      - "title_en"
+      - "title_bn"
+    fields:
+      - label: "English Headline"
+        name: "title_en"
+        widget: "string"
+        required: false
+
+      - label: "Bengali Headline"
+        name: "title_bn"
+        widget: "string"
+        required: false
+
+      - label: "English Summary"
+        name: "summary_en"
+        widget: "text"
+        required: false
+
+      - label: "Bengali Summary"
+        name: "summary_bn"
+        widget: "text"
+        required: false
+
+      - label: "Website Category"
+        name: "category"
+        widget: "string"
+        required: false
+
+      - label: "Show as Main News"
+        name: "main_news"
+        widget: "boolean"
+        default: false
+        required: false
+
+      - label: "Original News Source"
+        name: "source"
+        widget: "string"
+        required: false
+
+      - label: "Original Article Link"
+        name: "source_url"
+        widget: "string"
+        required: false
+
+      - label: "Publication Date"
+        name: "date"
+        widget: "datetime"
+        required: false
+
+      - label: "News Image"
+        name: "image"
+        widget: "image"
+        required: false
+
+      - label: "Image Caption"
+        name: "image_caption"
+        widget: "string"
+        required: false
+
+      - label: "Approved for Publication"
+        name: "approved"
+        widget: "boolean"
+        default: true
+
+      - label: "Archive this article"
+        name: "archive"
+        widget: "boolean"
+        default: false
+        required: true
+
+  # ARCHIVE - PRESERVED ARTICLES
+  - name: "published_archive"
+    label: "Archive"
+    label_singular: "Archived Article"
+    folder: "archive"
+    create: false
+    extension: "json"
+    format: "json"
+    sortable_fields:
+      - "date"
+      - "title_en"
+      - "title_bn"
+    fields:
+      - label: "English Headline"
+        name: "title_en"
+        widget: "string"
+        required: false
+
+      - label: "Bengali Headline"
+        name: "title_bn"
+        widget: "string"
+        required: false
+
+      - label: "English Summary"
+        name: "summary_en"
+        widget: "text"
+        required: false
+
+      - label: "Bengali Summary"
+        name: "summary_bn"
+        widget: "text"
+        required: false
+
+      - label: "Website Category"
+        name: "category"
+        widget: "string"
+        required: false
+
+      - label: "Show as Main News"
+        name: "main_news"
+        widget: "boolean"
+        default: false
+        required: false
+
+      - label: "Original News Source"
+        name: "source"
+        widget: "string"
+        required: false
+
+      - label: "Original Article Link"
+        name: "source_url"
+        widget: "string"
+        required: false
+
+      - label: "Publication Date"
+        name: "date"
+        widget: "datetime"
+        required: false
+
+      - label: "News Image"
+        name: "image"
+        widget: "image"
+        required: false
+
+      - label: "Image Caption"
+        name: "image_caption"
+        widget: "string"
+        required: false
+
+      - label: "Approved for Publication"
+        name: "approved"
+        widget: "boolean"
+        default: true
+        required: false
+
+      - label: "Archived Date"
+        name: "archived_at"
+        widget: "datetime"
+        required: false
 
   # HOT OF THE DAY
   - name: "hot_of_the_day"
@@ -353,7 +514,7 @@ collections:
         widget: "boolean"
         default: false
 
-  # ARCHIVE REQUESTS
+  # ARCHIVE REQUESTS - EXISTING COLLECTION PRESERVED
   - name: "archive_requests"
     label: "Archive Requests"
     label_singular: "Archive Request"
