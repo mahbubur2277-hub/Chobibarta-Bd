@@ -1,3 +1,4 @@
+
 name: Publish Approved Headline News
 
 on:
@@ -5,7 +6,9 @@ on:
   push:
     paths:
       - "review/**"
+      - "published-news/**"
       - ".github/workflows/publish-approved-headline-news.yml"
+      - "scripts/generate_article_pages.py"
 
 permissions:
   contents: write
@@ -20,66 +23,269 @@ jobs:
         with:
           ref: main
 
-      - name: Prepare approved headline news
+      - name: Migrate existing published headlines and process news
         run: |
           python - <<'PY'
           import json
+          import re
+          import shutil
           from pathlib import Path
 
-          output = Path("headline-news")
-          output.mkdir(exist_ok=True)
+          published = Path("published-news")
+          archive = Path("archive")
+          review = Path("review")
+          headline_index = Path("headline-news/index.json")
+          news_pages = Path("news")
 
-          items = []
+          published.mkdir(parents=True, exist_ok=True)
+          archive.mkdir(parents=True, exist_ok=True)
+          review.mkdir(parents=True, exist_ok=True)
+          news_pages.mkdir(parents=True, exist_ok=True)
 
-          for path in sorted(Path("review").glob("*.json")):
+          def read_json(path):
               try:
-                  item = json.loads(
-                      path.read_text(encoding="utf-8")
-                  )
+                  return json.loads(path.read_text(encoding="utf-8"))
               except Exception as exc:
-                  print(f"Skipping {path}: {exc}")
-                  continue
+                  raise SystemExit(f"ERROR reading {path}: {exc}")
 
-              records = item if isinstance(item, list) else [item]
+          def write_json(path, data):
+              path.parent.mkdir(parents=True, exist_ok=True)
+              path.write_text(
+                  json.dumps(data, ensure_ascii=False, indent=2),
+                  encoding="utf-8"
+              )
 
-              for record in records:
-                  if not isinstance(record, dict):
+          def make_old_slug(title, date, index, prefix):
+              title = str(title or "").strip().lower()
+              slug = re.sub(r"[^a-z0-9]+", "-", title).strip("-")
+
+              if not slug:
+                  date_part = re.sub(r"[^0-9]", "", str(date or ""))
+                  slug = (
+                      f"{prefix}-{date_part}"
+                      if date_part else f"{prefix}-{index}"
+                  )
+
+              return slug[:90].strip("-") or f"{prefix}-{index}"
+
+          # --------------------------------------------------
+          # 1. ONE-TIME MIGRATION OF EXISTING LIVE HEADLINES
+          # --------------------------------------------------
+
+          migration_marker = published / ".legacy-migration-complete"
+
+          if not migration_marker.exists() and headline_index.exists():
+              existing = read_json(headline_index)
+
+              if not isinstance(existing, list):
+                  raise SystemExit(
+                      "ERROR: headline-news/index.json must contain a JSON array."
+                  )
+
+              used = set()
+              migrated = 0
+
+              for index, item in enumerate(existing, 1):
+                  if not isinstance(item, dict):
                       continue
 
-                  if record.get("approved") is True:
-                      if record.get("title_en") or record.get("title_bn"):
-                          items.append(record)
+                  if not (item.get("title_en") or item.get("title_bn")):
+                      continue
 
-          items.sort(
-              key=lambda x: (
-                  x.get("date")
-                  or x.get("collected_at")
+                  slug = make_old_slug(
+                      item.get("title_bn") or item.get("title_en"),
+                      item.get("date"),
+                      index,
+                      "news"
+                  )
+
+                  original = slug
+                  suffix = 2
+
+                  while slug in used:
+                      slug = f"{original}-{suffix}"
+                      suffix += 1
+
+                  used.add(slug)
+
+                  record = dict(item)
+                  record["article_slug"] = slug
+                  record["approved"] = True
+                  record["archive"] = False
+
+                  destination = published / f"{slug}.json"
+
+                  if destination.exists():
+                      print(f"Keeping existing published file: {destination}")
+                      continue
+
+                  write_json(destination, record)
+                  migrated += 1
+
+              migration_marker.write_text(
+                  "Existing headline-news index migrated.\n",
+                  encoding="utf-8"
+              )
+
+              print(f"Migrated {migrated} existing published articles.")
+
+          # --------------------------------------------------
+          # 2. MOVE APPROVED NEWS FROM REVIEW TO PUBLISHED NEWS
+          # --------------------------------------------------
+
+          moved = 0
+
+          for path in sorted(review.glob("*.json")):
+              data = read_json(path)
+
+              records = data if isinstance(data, list) else [data]
+
+              if len(records) != 1 or not isinstance(records[0], dict):
+                  print(f"Skipping unsupported review file: {path}")
+                  continue
+
+              record = records[0]
+
+              if record.get("approved") is not True:
+                  continue
+
+              if not (record.get("title_en") or record.get("title_bn")):
+                  print(f"Skipping headline without title: {path}")
+                  continue
+
+              slug = path.stem
+              destination = published / f"{slug}.json"
+
+              if destination.exists():
+                  print(f"Published file already exists; keeping it: {destination}")
+                  continue
+
+              record = dict(record)
+              record["article_slug"] = slug
+              record["approved"] = True
+              record["archive"] = False
+
+              write_json(destination, record)
+              path.unlink()
+              moved += 1
+
+              print(f"Published: {destination}")
+
+          print(f"New approved articles transferred: {moved}")
+
+          # --------------------------------------------------
+          # 3. MOVE ARTICLES MARKED FOR ARCHIVING
+          # --------------------------------------------------
+
+          archived = 0
+
+          for path in sorted(published.glob("*.json")):
+              record = read_json(path)
+
+              if not isinstance(record, dict):
+                  print(f"Skipping invalid published record: {path}")
+                  continue
+
+              if record.get("archive") is not True:
+                  continue
+
+              slug = str(
+                  record.get("article_slug") or path.stem
+              ).strip()
+
+              record["article_slug"] = slug
+              record["approved"] = False
+              record["archive"] = True
+
+              destination = archive / path.name
+
+              if destination.exists():
+                  raise SystemExit(
+                      f"ERROR: Archive destination already exists: {destination}"
+                  )
+
+              write_json(destination, record)
+              path.unlink()
+
+              # Remove the corresponding public article page.
+              page = Path("news") / f"{slug}.html"
+
+              if page.exists():
+                  page.unlink()
+                  print(f"Removed public article page: {page}")
+
+              archived += 1
+              print(f"Archived: {destination}")
+
+          print(f"Articles archived: {archived}")
+
+          # --------------------------------------------------
+          # 4. REBUILD HOMEPAGE INDEX FROM PUBLISHED NEWS ONLY
+          # --------------------------------------------------
+
+          live_items = []
+
+          for path in sorted(published.glob("*.json")):
+              record = read_json(path)
+
+              if not isinstance(record, dict):
+                  continue
+
+              if record.get("approved") is not True:
+                  continue
+
+              if record.get("archive") is True:
+                  continue
+
+              if not (record.get("title_en") or record.get("title_bn")):
+                  continue
+
+              record["article_slug"] = (
+                  record.get("article_slug") or path.stem
+              )
+
+              live_items.append(record)
+
+          live_items.sort(
+              key=lambda item: (
+                  item.get("date")
+                  or item.get("collected_at")
                   or ""
               ),
               reverse=True
           )
 
-          (output / "index.json").write_text(
-              json.dumps(items, ensure_ascii=False, indent=2),
-              encoding="utf-8"
+          write_json(headline_index, live_items)
+
+          print(
+              f"Homepage index rebuilt with {len(live_items)} live articles."
           )
 
-          print(f"Prepared {len(items)} approved headlines.")
+          # --------------------------------------------------
+          # 5. REMOVE OLD GENERATED NEWS PAGES
+          #    The generator will recreate only live pages.
+          # --------------------------------------------------
+
+          for page in news_pages.glob("*.html"):
+              page.unlink()
+
+          print("Old generated news pages cleared for regeneration.")
           PY
 
       - name: Generate approved article pages
         run: python scripts/generate_article_pages.py
-      - name: Commit published headlines and article pages
+
+      - name: Commit published headlines and archive changes
         run: |
-          git add headline-news/index.json news/
+          git add -A headline-news/ published-news/ archive/ review/ news/
 
           if git diff --cached --quiet; then
-            echo "No headline or article changes to publish."
+            echo "No headline or archive changes to publish."
             exit 0
           fi
 
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-          git commit -m "Publish approved headline news"
+          git commit -m "Update published news and archive"
           git push origin HEAD:main
