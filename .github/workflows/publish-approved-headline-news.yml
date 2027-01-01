@@ -1,4 +1,3 @@
-
 name: Publish Approved Headline News
 
 on:
@@ -7,6 +6,7 @@ on:
     paths:
       - "review/**"
       - "published-news/**"
+      - "archive/**"
       - ".github/workflows/publish-approved-headline-news.yml"
       - "scripts/generate_article_pages.py"
 
@@ -23,30 +23,31 @@ jobs:
         with:
           ref: main
 
-      - name: Migrate existing published headlines and process news
+      - name: Publish, deduplicate and archive news
         run: |
           python - <<'PY'
           import json
           import re
-          import shutil
           from pathlib import Path
+          from urllib.parse import urlsplit, urlunsplit
 
           published = Path("published-news")
-          archive = Path("archive")
           review = Path("review")
+          archive = Path("archive")
           headline_index = Path("headline-news/index.json")
           news_pages = Path("news")
 
           published.mkdir(parents=True, exist_ok=True)
-          archive.mkdir(parents=True, exist_ok=True)
           review.mkdir(parents=True, exist_ok=True)
+          archive.mkdir(parents=True, exist_ok=True)
           news_pages.mkdir(parents=True, exist_ok=True)
+          headline_index.parent.mkdir(parents=True, exist_ok=True)
 
           def read_json(path):
               try:
                   return json.loads(path.read_text(encoding="utf-8"))
               except Exception as exc:
-                  raise SystemExit(f"ERROR reading {path}: {exc}")
+                  raise SystemExit(f"Cannot read {path}: {exc}")
 
           def write_json(path, data):
               path.parent.mkdir(parents=True, exist_ok=True)
@@ -55,89 +56,80 @@ jobs:
                   encoding="utf-8"
               )
 
-          def make_old_slug(title, date, index, prefix):
-              title = str(title or "").strip().lower()
-              slug = re.sub(r"[^a-z0-9]+", "-", title).strip("-")
+          def clean_text(value):
+              return " ".join(str(value or "").casefold().split())
 
-              if not slug:
-                  date_part = re.sub(r"[^0-9]", "", str(date or ""))
-                  slug = (
-                      f"{prefix}-{date_part}"
-                      if date_part else f"{prefix}-{index}"
-                  )
+          def clean_source(value):
+              value = str(value or "").strip().casefold()
+              if not value:
+                  return ""
 
-              return slug[:90].strip("-") or f"{prefix}-{index}"
+              if "://" not in value:
+                  value = "https://" + value
 
-          # --------------------------------------------------
-          # 1. ONE-TIME MIGRATION OF EXISTING LIVE HEADLINES
-          # --------------------------------------------------
+              try:
+                  parts = urlsplit(value)
+                  host = (parts.netloc or parts.path).lower()
+                  path = parts.path.rstrip("/") if parts.netloc else ""
+                  return host + path
+              except Exception:
+                  return value.rstrip("/")
 
-          migration_marker = published / ".legacy-migration-complete"
-
-          if not migration_marker.exists() and headline_index.exists():
-              existing = read_json(headline_index)
-
-              if not isinstance(existing, list):
-                  raise SystemExit(
-                      "ERROR: headline-news/index.json must contain a JSON array."
-                  )
-
-              used = set()
-              migrated = 0
-
-              for index, item in enumerate(existing, 1):
-                  if not isinstance(item, dict):
-                      continue
-
-                  if not (item.get("title_en") or item.get("title_bn")):
-                      continue
-
-                  slug = make_old_slug(
-                      item.get("title_bn") or item.get("title_en"),
-                      item.get("date"),
-                      index,
-                      "news"
-                  )
-
-                  original = slug
-                  suffix = 2
-
-                  while slug in used:
-                      slug = f"{original}-{suffix}"
-                      suffix += 1
-
-                  used.add(slug)
-
-                  record = dict(item)
-                  record["article_slug"] = slug
-                  record["approved"] = True
-                  record["archive"] = False
-
-                  destination = published / f"{slug}.json"
-
-                  if destination.exists():
-                      print(f"Keeping existing published file: {destination}")
-                      continue
-
-                  write_json(destination, record)
-                  migrated += 1
-
-              migration_marker.write_text(
-                  "Existing headline-news index migrated.\n",
-                  encoding="utf-8"
+          def article_key(record):
+              title = (
+                  clean_text(record.get("title_en"))
+                  or clean_text(record.get("title_bn"))
+                  or clean_text(record.get("title"))
               )
 
-              print(f"Migrated {migrated} existing published articles.")
+              date = str(record.get("date") or "").strip()[:10]
+              source = clean_source(
+                  record.get("source_url") or record.get("source")
+              )
+
+              if not title:
+                  return None
+
+              return title, date, source
+
+          def get_slug(path, record):
+              slug = str(
+                  record.get("article_slug") or path.stem
+              ).strip()
+
+              slug = re.sub(r"[^A-Za-z0-9_-]+", "-", slug)
+              slug = slug.strip("-_")
+
+              return slug or path.stem
+
+          def canonical_priority(path, record):
+              slug = get_slug(path, record)
+
+              # Prefer the original news-... slug where available.
+              if slug.startswith("news-") or path.stem.startswith("news-"):
+                  return (0, len(slug), slug)
+
+              # Otherwise prefer the shorter existing article URL.
+              return (1, len(slug), slug)
 
           # --------------------------------------------------
-          # 2. MOVE APPROVED NEWS FROM REVIEW TO PUBLISHED NEWS
+          # 1. IMPORT APPROVED REVIEW ITEMS WITHOUT DUPLICATING
           # --------------------------------------------------
 
-          moved = 0
+          existing_keys = set()
+
+          for path in published.glob("*.json"):
+              record = read_json(path)
+
+              if isinstance(record, dict):
+                  key = article_key(record)
+                  if key:
+                      existing_keys.add(key)
+
+          imported = 0
 
           for path in sorted(review.glob("*.json")):
               data = read_json(path)
-
               records = data if isinstance(data, list) else [data]
 
               if len(records) != 1 or not isinstance(records[0], dict):
@@ -149,15 +141,21 @@ jobs:
               if record.get("approved") is not True:
                   continue
 
-              if not (record.get("title_en") or record.get("title_bn")):
-                  print(f"Skipping headline without title: {path}")
+              key = article_key(record)
+
+              if not key:
+                  print(f"Skipping review item without a headline: {path}")
+                  continue
+
+              if key in existing_keys:
+                  print(f"Already published; not importing duplicate: {path}")
                   continue
 
               slug = path.stem
               destination = published / f"{slug}.json"
 
               if destination.exists():
-                  print(f"Published file already exists; keeping it: {destination}")
+                  print(f"Destination already exists; skipping: {destination}")
                   continue
 
               record = dict(record)
@@ -166,15 +164,16 @@ jobs:
               record["archive"] = False
 
               write_json(destination, record)
+              existing_keys.add(key)
               path.unlink()
-              moved += 1
+              imported += 1
 
-              print(f"Published: {destination}")
+              print(f"Published new article: {destination}")
 
-          print(f"New approved articles transferred: {moved}")
+          print(f"New articles imported: {imported}")
 
           # --------------------------------------------------
-          # 3. MOVE ARTICLES MARKED FOR ARCHIVING
+          # 2. MOVE ARTICLES MARKED FOR ARCHIVING
           # --------------------------------------------------
 
           archived = 0
@@ -183,52 +182,47 @@ jobs:
               record = read_json(path)
 
               if not isinstance(record, dict):
-                  print(f"Skipping invalid published record: {path}")
                   continue
 
               if record.get("archive") is not True:
                   continue
 
-              slug = str(
-                  record.get("article_slug") or path.stem
-              ).strip()
-
-              record["article_slug"] = slug
-              record["approved"] = False
-              record["archive"] = True
-
+              slug = get_slug(path, record)
               destination = archive / path.name
 
               if destination.exists():
                   raise SystemExit(
-                      f"ERROR: Archive destination already exists: {destination}"
+                      f"Archive file already exists; stopping safely: {destination}"
                   )
 
-              write_json(destination, record)
+              archived_record = dict(record)
+              archived_record["article_slug"] = slug
+              archived_record["approved"] = False
+              archived_record["archive"] = True
+
+              write_json(destination, archived_record)
               path.unlink()
 
-              # Remove the corresponding public article page.
-              page = Path("news") / f"{slug}.html"
-
+              page = news_pages / f"{slug}.html"
               if page.exists():
                   page.unlink()
-                  print(f"Removed public article page: {page}")
 
               archived += 1
-              print(f"Archived: {destination}")
+              print(f"Archived article: {path.name}")
 
           print(f"Articles archived: {archived}")
 
           # --------------------------------------------------
-          # 4. REBUILD HOMEPAGE INDEX FROM PUBLISHED NEWS ONLY
+          # 3. REMOVE DUPLICATES FROM PUBLISHED NEWS
           # --------------------------------------------------
 
-          live_items = []
+          groups = {}
 
           for path in sorted(published.glob("*.json")):
               record = read_json(path)
 
               if not isinstance(record, dict):
+                  print(f"Skipping non-object JSON: {path}")
                   continue
 
               if record.get("approved") is not True:
@@ -237,55 +231,103 @@ jobs:
               if record.get("archive") is True:
                   continue
 
-              if not (record.get("title_en") or record.get("title_bn")):
+              if not (
+                  record.get("title_en")
+                  or record.get("title_bn")
+                  or record.get("title")
+              ):
                   continue
 
-              record["article_slug"] = (
-                  record.get("article_slug") or path.stem
+              key = article_key(record)
+
+              if not key:
+                  continue
+
+              groups.setdefault(key, []).append((path, record))
+
+          unique_records = []
+          removed_duplicates = 0
+
+          for key, entries in groups.items():
+              entries.sort(
+                  key=lambda entry: canonical_priority(
+                      entry[0], entry[1]
+                  )
               )
 
-              live_items.append(record)
+              keep_path, keep_record = entries[0]
+              merged = dict(keep_record)
 
-          live_items.sort(
-              key=lambda item: (
-                  item.get("date")
-                  or item.get("collected_at")
+              # Preserve any useful fields missing from the chosen copy.
+              for duplicate_path, duplicate_record in entries[1:]:
+                  for field, value in duplicate_record.items():
+                      if field not in merged or merged[field] in (None, ""):
+                          merged[field] = value
+
+              canonical_slug = get_slug(keep_path, merged)
+              merged["article_slug"] = canonical_slug
+              merged["approved"] = True
+              merged["archive"] = False
+
+              write_json(keep_path, merged)
+
+              for duplicate_path, duplicate_record in entries[1:]:
+                  duplicate_slug = get_slug(
+                      duplicate_path, duplicate_record
+                  )
+
+                  duplicate_page = news_pages / f"{duplicate_slug}.html"
+
+                  if duplicate_page.exists():
+                      duplicate_page.unlink()
+
+                  duplicate_path.unlink()
+                  removed_duplicates += 1
+
+                  print(
+                      f"Removed duplicate: {duplicate_path.name}; "
+                      f"kept: {keep_path.name}"
+                  )
+
+              unique_records.append(merged)
+
+          print(f"Duplicate records removed: {removed_duplicates}")
+
+          # --------------------------------------------------
+          # 4. REBUILD THE HOMEPAGE INDEX FROM UNIQUE LIVE NEWS
+          # --------------------------------------------------
+
+          unique_records.sort(
+              key=lambda record: (
+                  record.get("date")
+                  or record.get("collected_at")
                   or ""
               ),
               reverse=True
           )
 
-          write_json(headline_index, live_items)
+          write_json(headline_index, unique_records)
 
           print(
-              f"Homepage index rebuilt with {len(live_items)} live articles."
+              f"Homepage index rebuilt with "
+              f"{len(unique_records)} unique published articles."
           )
-
-          # --------------------------------------------------
-          # 5. REMOVE OLD GENERATED NEWS PAGES
-          #    The generator will recreate only live pages.
-          # --------------------------------------------------
-
-          for page in news_pages.glob("*.html"):
-              page.unlink()
-
-          print("Old generated news pages cleared for regeneration.")
           PY
 
       - name: Generate approved article pages
         run: python scripts/generate_article_pages.py
 
-      - name: Commit published headlines and archive changes
+      - name: Commit published news and archive changes
         run: |
-          git add -A headline-news/ published-news/ archive/ review/ news/
+          git add -A -- headline-news/index.json published-news archive review news/
 
           if git diff --cached --quiet; then
-            echo "No headline or archive changes to publish."
+            echo "No news changes to commit."
             exit 0
           fi
 
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-          git commit -m "Update published news and archive"
+          git commit -m "Remove duplicate news and update published index"
           git push origin HEAD:main
