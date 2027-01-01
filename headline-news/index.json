@@ -10,7 +10,24 @@
     "date": "2026-12-13T12:32:00.000+00:00",
     "draft_created_at": "2026-12-13T12:32:00.000+00:00",
     "image": "/images/images-ryan.jpg",
-    "approved": true
+    "approved": true,
+    "article_slug": "2026-12-13-map-summary_en-ryanair-said-on-friday-a-data-breach-at-third-party-payment-service-apexx-had-affected-the-personal-information-of-about-500-000-passengers-but-no-payment-information-had-bee",
+    "archive": false
+  },
+  {
+    "language": "English",
+    "title_en": "Ryanair and Jet2 hit by data breach on 575,000 passengers",
+    "summary_en": "Ryanair said on Friday a data breach at third-party payment service Apexx had affected the personal information of about 500,000 passengers, but no payment information had been accessed. Virgin Atlantic had about 100 customers affected.\n\nJet2 said 75,000 customers had their \"limited personal data\" impacted, while 23 customers - who have all been contacted - had payment details accessed.\n\nApexx confirmed to the BBC it had identified a \"security incident\" that had affected Ryanair and Jet2 customers, but said it was \"quickly contained\".\n\nUK sales platform Gumtree also reported a \"cyber-security incident\" on Friday affecting private customer information.\n\nPremier Inn reported on Friday evening it was investigating a security incident involving \"unauthorised access\" to customers booking information, but no payment info was accessed - adding this was not related to the Apexx breach.\n\nThe breaches follow multiple similar problems, including several days of disruption at the Department for Work and Pensions last month, and a string of other events in the UK and worldwide since.\n\nThis week alone Woolworths in Australia and Australia Post experienced cyber-attacks affecting millions of customers.\n\nChangi airport in Singapore said the personal data of about 1.7 million passengers had been stolen.\n\nHungarian low-cost airline Wizz Air has confirmed several customer accounts were affected in a security incident on Thursday.\n\nFood manufacturer Nestle also confirmed on Thursday that hackers had accessed some of its data, including information about staff and customers.\n\nIn the UK there have been data breaches at the investment platform Hargreaves Lansdow and, builders merchant Travis Perkins. On Thursday some customers of Tesco's Whoosh service were told a third-party delivery partner had experienced a data breach affecting personal information but not payment details or passwords.",
+    "category": "International",
+    "main_news": true,
+    "source": "www.bbc.co.uk",
+    "source_url": "https://www.bbc.co.uk/news/articles/cwgkl47djn35o",
+    "date": "2026-12-13T12:32:00.000+00:00",
+    "draft_created_at": "2026-12-13T12:32:00.000+00:00",
+    "image": "/images/images-ryan.jpg",
+    "approved": true,
+    "article_slug": "ryanair-and-jet2-hit-by-data-breach-on-575-000-passengers",
+    "archive": false
   },
   {
     "summary_en": "Bangladesh Jamaat-e-Islami Ameer and Leader of the Opposition Shafiqur Rahman has criticised Home Minister Salahuddin Ahmed for interfering in the affairs of other ministries while failing to manage his own ministry and maintain law and order in the country.",
@@ -22,7 +39,23 @@
     "main_news": false,
     "source": "dhaka",
     "image": "/images/jamaat-ameer.jpeg",
-    "category": "Politics"
+    "category": "Politics",
+    "article_slug": "2026-10-27-map-summary_en-bangladesh-jamaat-e-islami-ameer-and-leader-of-the-opposition-shafiqur-rahman-has-criticised-home-minister-salahuddin-ahmed-for-interfering-in-the-affairs-of-other-ministries",
+    "archive": false
+  },
+  {
+    "summary_en": "Bangladesh Jamaat-e-Islami Ameer and Leader of the Opposition Shafiqur Rahman has criticised Home Minister Salahuddin Ahmed for interfering in the affairs of other ministries while failing to manage his own ministry and maintain law and order in the country.",
+    "source_url": "chobibartabd.online",
+    "date": "2026-10-27T14:02:00.000+00:00",
+    "title_en": "Home minister busy with every ministry but his own: Shafiqur",
+    "title_bn": "পরীক্ষামূলক  প্রতিবেদন",
+    "approved": true,
+    "main_news": false,
+    "source": "dhaka",
+    "image": "/images/jamaat-ameer.jpeg",
+    "category": "Politics",
+    "article_slug": "news-202610271402000000000",
+    "archive": false
   },
   {
     "image_caption": "PM of Japan and Bangladesh",
@@ -35,7 +68,24 @@
     "main_news": true,
     "source": "https://www.thedailystar.net",
     "image": "/images/pm-of-japan-and-bangladesh.jpeg",
-    "category": "Bangladesh"
+    "category": "Bangladesh",
+    "article_slug": "2026-10-27-map-image_caption-pm-of-japan-and-bangladesh-summary_en-prime-minister-tarique-rahman’s-scheduled-visit-to-japan-on-26-october-2026-comes-at-a-significant-moment-in-bangladesh-japan-relat",
+    "archive": false
+  },
+  {
+    "image_caption": "PM of Japan and Bangladesh",
+    "summary_en": "Prime Minister Tarique Rahman’s scheduled visit to Japan on 26 October 2026 comes at a significant moment in Bangladesh-Japan relations, as Dhaka seeks to deepen economic and strategic engagement with Tokyo. During the visit, Bangladesh is set to propose a US$14 billion investment and cooperation package spanning 12 priority sectors, including transport, technology and energy. The visit provides an opportunity to assess the evolving bilateral partnership and identify avenues for expanding cooperation in an increasingly complex regional geopolitical environment.",
+    "source_url": "www.thedailystar.net",
+    "date": "2026-10-27T13:56:00.000+00:00",
+    "title_en": "Tarique Rahman's Japan visit",
+    "title_bn": "Test Head News",
+    "approved": true,
+    "main_news": true,
+    "source": "https://www.thedailystar.net",
+    "image": "/images/pm-of-japan-and-bangladesh.jpeg",
+    "category": "Bangladesh",
+    "article_slug": "test-head-news",
+    "archive": false
   },
   {
     "image_caption": "LONDON,July 2024",
@@ -49,7 +99,25 @@
     "main_news": true,
     "source": "editorial",
     "image": "/images/london-july-2024.jpeg",
-    "category": "Bangladesh"
+    "category": "Bangladesh",
+    "article_slug": "2026-10-26-map-image_caption-london-july-2024-summary_en-the-july-2024-uprising-in-bangladesh-was-primarily-triggered-by-anger-over-a-controversial-court-ruling-that-restored-a-discriminatory-56-civil",
+    "archive": false
+  },
+  {
+    "image_caption": "LONDON,July 2024",
+    "summary_en": "The July 2024 uprising in Bangladesh was primarily triggered by anger over a controversial court ruling that restored a discriminatory 56% civil service job quota system (which reserved 30% of public jobs for descendants of 1971 independence war veterans), combined with a violent state crackdown on student demonstrators.",
+    "summary_bn": "জুলাই ২০২৪-এ বাংলাদেশে কোটা সংস্কার আন্দোলন এবং পরবর্তী রাজনৈতিক পরিস্থিতির প্রেক্ষাপটে প্রবাসী ",
+    "source_url": "chobibartabd.online",
+    "date": "2026-10-26T14:35:00.000+00:00",
+    "title_en": "2024 in Bangladesh ",
+    "title_bn": " পরবর্তী রাজনৈতিক পরিস্থিতির প্রেক্ষাপটে প্রবাসী ",
+    "approved": true,
+    "main_news": true,
+    "source": "editorial",
+    "image": "/images/london-july-2024.jpeg",
+    "category": "Bangladesh",
+    "article_slug": "news-202610261435000000000",
+    "archive": false
   },
   {
     "summary_bn": "ছবি বার্তা ফেসবুক পেজের ১৩ বছর পূর্তিতে আপনাদের সকলকে স্বাগতম",
@@ -60,6 +128,21 @@
     "approved": true,
     "source": "chobibarta.online",
     "image": "/images/ছবিবার্তা.jpeg",
-    "category": "Bangladesh"
+    "category": "Bangladesh",
+    "article_slug": "2026-10-17-map-summary_bn-ছবি-বার্তা-ফেসবুক-পেজের-১৩-বছর-source_url-facebook-com-chobibarta-date-2026-10-17t13-38-00-000-01-00-title_en-ছবি-ব",
+    "archive": false
+  },
+  {
+    "summary_bn": "ছবি বার্তা ফেসবুক পেজের ১৩ বছর পূর্তিতে আপনাদের সকলকে স্বাগতম",
+    "source_url": "facebook.com/chobibarta",
+    "date": "2026-10-17T14:30:00.000+01:00",
+    "title_en": "ছবি বার্তা ফেসবুক পেজের ১৩ বছর",
+    "title_bn": "ছবি বার্তা ফেসবুক পেজের ১৩ বছর",
+    "approved": true,
+    "source": "chobibarta.online",
+    "image": "/images/ছবিবার্তা.jpeg",
+    "category": "Bangladesh",
+    "article_slug": "news-202610171430000000100",
+    "archive": false
   }
 ]

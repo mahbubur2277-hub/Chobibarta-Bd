@@ -10,5 +10,7 @@
   "main_news": true,
   "source": "editorial",
   "image": "/images/london-july-2024.jpeg",
-  "category": "Bangladesh"
+  "category": "Bangladesh",
+  "article_slug": "news-202610261435000000000",
+  "archive": false
 }
