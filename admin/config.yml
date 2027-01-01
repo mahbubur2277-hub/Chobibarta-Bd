@@ -60,6 +60,16 @@ collections:
         widget: "text"
         required: false
 
+      - label: "News Image"
+        name: "image"
+        widget: "image"
+        required: false
+
+      - label: "Image Caption"
+        name: "image_caption"
+        widget: "string"
+        required: false
+
       - label: "Original News Source"
         name: "source"
         widget: "string"
@@ -77,7 +87,6 @@ collections:
         name: "collected_at"
         widget: "datetime"
 
-      # MANUAL CATEGORY SELECTION
       - label: "Website Category"
         name: "category"
         widget: "select"
@@ -143,7 +152,6 @@ collections:
         widget: "text"
         required: false
 
-      # MANUAL CATEGORY SELECTION
       - label: "Website Category"
         name: "category"
         widget: "select"
